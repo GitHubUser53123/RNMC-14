@@ -145,7 +145,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 50
+        Piercing: 66
   - type: CMArmorPiercing
     amount: 35
   - type: RMCProjectileAccuracy
