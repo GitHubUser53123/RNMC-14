@@ -8,18 +8,18 @@ public sealed partial class HoloTargetingComponent : Component
     ///     The amount of holo stacks the projectile will add
     /// </summary>
     [DataField]
-    public float Stacks = 10;
+    public float Stacks = 20;
 
     /// <summary>
     ///     The maximum amount of holo stacks on the target, the projectiles won't apply any stacks if the target has
     ///     this amount of stacks or more.
     /// </summary>
     [DataField]
-    public float MaxStacks = 100f;
+    public float MaxStacks = 200f;
 
     /// <summary>
     ///     The decay rate of the applied holo stacks
     /// </summary>
     [DataField]
-    public float Decay = 5f;
+    public float Decay = 10f;
 }

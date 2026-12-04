@@ -16,7 +16,7 @@ public sealed partial class HoloTargetedComponent : Component
     ///     The amount of stacks being removed every second.
     /// </summary>
     [DataField]
-    public float Decay = 5f;
+    public float Decay = 10f;
 
     /// <summary>
     ///     Ensures the decay amount if being removed every second.

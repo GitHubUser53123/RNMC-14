@@ -7,12 +7,12 @@
       sprite: _RMC14/Interface/job_icons/UNMC/marine.rsi
       state: hudsquad
     maxRoles:
-      CMSquadLeader: 1
-      CMFireteamLeader: 2
-      CMWeaponsSpecialist: 1
-      CMSmartGunOperator: 1
-      CMCombatTech: 3
-      CMHospitalCorpsman: 4
+      CMSquadLeader: 99
+      CMFireteamLeader: 99
+      CMWeaponsSpecialist: 99
+      CMSmartGunOperator: 99
+      CMCombatTech: 99
+      CMHospitalCorpsman: 99
 
 - type: entity
   parent: SquadBase
@@ -479,7 +479,7 @@
 #     - Gloves
 #     radio: MarineAlpha
 #     minimapBackground:
-#       sprite: /Textures/_RMC14/Interface/map_blips.rsi 
+#       sprite: /Textures/_RMC14/Interface/map_blips.rsi
 #       state: background_delta
 #   - type: Tag
 #     tags:
