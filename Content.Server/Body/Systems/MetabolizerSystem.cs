@@ -25,15 +25,20 @@ using Robust.Shared.Timing;
 namespace Content.Server.Body.Systems
 {
     /// <inheritdoc/>
-    public sealed class MetabolizerSystem : SharedMetabolizerSystem
+    public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
     {
-        [Dependency] private readonly IGameTiming _gameTiming = default!;
-        [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-        [Dependency] private readonly IRobustRandom _random = default!;
-        [Dependency] private readonly ISharedAdminLogManager _adminLogger = default!;
-        [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
-        [Dependency] private readonly SharedSolutionContainerSystem _solutionContainerSystem = default!;
-        [Dependency] private readonly CMStasisBagSystem _cmStasisBag = default!;
+        [Dependency] private IGameTiming _gameTiming = default!;
+        [Dependency] private IPrototypeManager _prototypeManager = default!;
+        [Dependency] private IRobustRandom _random = default!;
+        [Dependency] private ISharedAdminLogManager _adminLogger = default!;
+        [Dependency] private MobStateSystem _mobStateSystem = default!;
+        [Dependency] private SharedSolutionContainerSystem _solutionContainerSystem = default!;
+
+        // RMC14
+        [Dependency] private CMStasisBagSystem _cmStasisBag = default!;
+        [Dependency] private RMCReagentSystem _rmcReagent = default!;
+
+        private readonly List<ReagentQuantity> _metabolizing = new();
 
         private EntityQuery<OrganComponent> _organQuery;
         private EntityQuery<SolutionContainerManagerComponent> _solutionQuery;
@@ -154,11 +159,13 @@ namespace Content.Server.Body.Systems
 
             // randomize the reagent list so we don't have any weird quirks
             // like alphabetical order or insertion order mattering for processing
-            var list = solution.Contents.ToArray();
-            _random.Shuffle(list);
+            // var list = solution.Contents.ToArray(); // RMC14 the code below is not re-entry safe
+            _metabolizing.Clear();
+            _metabolizing.AddRange(solution.Contents);
+            _random.Shuffle(_metabolizing);
 
             int reagents = 0;
-            foreach (var (reagent, quantity) in list)
+            foreach (var (reagent, quantity) in _metabolizing)
             {
                 if (!_prototypeManager.TryIndexReagent<ReagentPrototype>(reagent.Prototype, out var proto))
                     continue;
@@ -183,6 +190,7 @@ namespace Content.Server.Body.Systems
                 if (ent.Comp1.MetabolismGroups is null)
                     continue;
 
+                var canMetabolize = true;
                 foreach (var group in ent.Comp1.MetabolismGroups)
                 {
                     if (!proto.Metabolisms.TryGetValue(group.Id, out var entry))
@@ -196,6 +204,9 @@ namespace Content.Server.Body.Systems
                                * (FixedPoint2)MathF.Max(0f, rateMultiplier);
                     if (rate <= FixedPoint2.Zero)
                         continue;
+
+                    // RMC14
+                    rate *= _rmcReagent.GetMetabolismModifier(entry.Effects);
 
                     // Remove $rate, as long as there's enough reagent there to actually remove that much
                     mostToRemove = FixedPoint2.Clamp(rate, 0, quantity);
@@ -233,7 +244,7 @@ namespace Content.Server.Body.Systems
                 }
 
                 // remove a certain amount of reagent
-                if (mostToRemove > FixedPoint2.Zero)
+                if (canMetabolize && mostToRemove > FixedPoint2.Zero)
                 {
                     solution.RemoveReagent(reagent, mostToRemove);
 

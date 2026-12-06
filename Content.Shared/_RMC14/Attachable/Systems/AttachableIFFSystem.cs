@@ -23,7 +23,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared._RMC14.Attachable.Systems;
 
-public sealed class AttachableIFFSystem : EntitySystem
+public sealed partial class AttachableIFFSystem : EntitySystem
 {
     [Dependency] private readonly AttachableHolderSystem _holder = default!;
     [Dependency] private readonly GunIFFSystem _gunIFF = default!;

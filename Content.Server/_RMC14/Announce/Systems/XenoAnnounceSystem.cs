@@ -2,6 +2,7 @@ using Content.Server.Administration.Logs;
 using Content.Shared._RMC14.Announce;
 using Content.Shared._RMC14.Xenonids.Evolution;
 using Content.Server.Chat.Managers;
+using Content.Shared._RMC14.Announce;
 using Content.Shared._RMC14.Xenonids.Announce;
 using Content.Shared._RMC14.Xenonids.Word;
 using Content.Shared.Chat;
@@ -14,23 +15,30 @@ using Robust.Shared.Player;
 
 namespace Content.Server._RMC14.Announce;
 
-public sealed class XenoAnnounceSystem : SharedXenoAnnounceSystem
+public sealed partial class XenoAnnounceSystem : SharedXenoAnnounceSystem
 {
-    private const string QueenAnnouncementPreset = "XenoQueen";
+    [Dependency] private IAdminLogManager _adminLogs = default!;
+    [Dependency] private RMCAnnouncementOverlaySystem _announcementOverlay = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
 
-    [Dependency] private readonly IAdminLogManager _adminLogs = default!;
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly IChatManager _chat = default!;
-    [Dependency] private readonly GeneralAnnounceSystem _generalAnnounce = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-
-    public override void Announce(EntityUid source, Filter filter, string message, string wrapped, SoundSpecifier? sound = null, PopupType? popup = null, bool needsQueen = false)
+    public override void Announce(
+        EntityUid source,
+        Filter filter,
+        string message,
+        string wrapped,
+        SoundSpecifier? sound = null,
+        PopupType? popup = null,
+        bool needsQueen = false,
+        RMCAnnouncementOverlay? overlay = null,
+        bool includeGhosts = true)
     {
-        base.Announce(source, filter, message, wrapped, sound, popup, needsQueen);
+        base.Announce(source, filter, message, wrapped, sound, popup, needsQueen, overlay, includeGhosts);
 
         if (needsQueen)
         {
-            if (Hive.GetHive(source) is { } sourceHive)
+            if (Hive.GetHiveOrSelf(source) is { } sourceHive)
             {
                 if (!Hive.HasHiveQueen(sourceHive))
                     return;
@@ -41,7 +49,8 @@ public sealed class XenoAnnounceSystem : SharedXenoAnnounceSystem
             }
         }
 
-        filter.AddWhereAttachedEntity(HasComp<GhostComponent>);
+        if (includeGhosts)
+            filter.AddWhereAttachedEntity(HasComp<GhostComponent>);
 
         if (source.IsValid())
             _adminLogs.Add(LogType.RMCXenoAnnounce, $"{ToPrettyString(source):source} xeno announced message: {message}");
@@ -63,6 +72,7 @@ public sealed class XenoAnnounceSystem : SharedXenoAnnounceSystem
 
         _chat.ChatMessageToManyFiltered(filter, ChatChannel.Radio, message, wrapped, source, false, true, null);
         _audio.PlayGlobal(sound, filter, true);
+        _announcementOverlay.Show(overlay, filter);
 
         if (popup == null)
             return;

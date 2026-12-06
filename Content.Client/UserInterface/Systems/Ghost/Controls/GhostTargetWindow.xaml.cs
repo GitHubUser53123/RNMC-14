@@ -71,32 +71,8 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
 
         public void Populate()
         {
-            var previousTab = _activeTab?.Name;
-            ClearPreviewDummies();
-            FactionTabBar.DisposeAllChildren();
-            TabContentRoot.DisposeAllChildren();
-            _tabs.Clear();
-            _rows.Clear();
-            _sections.Clear();
-            _activeTab = null;
-            _rowDensity = GetRowDensity(_warps
-                .GroupBy(GetTabName)
-                .Select(group => group.Count())
-                .DefaultIfEmpty(0)
-                .Max());
-
-            foreach (var tabGroup in _warps.GroupBy(GetTabName))
-            {
-                AddTab(tabGroup.Key, tabGroup.ToList());
-            }
-
-            if (_tabs.Count > 0)
-            {
-                var tab = _tabs.FirstOrDefault(tab => tab.Name == previousTab) ?? _tabs[0];
-                SetActiveTab(tab);
-            }
-
-            UpdateVisibleRows();
+            ButtonContainer.RemoveAllChildren();
+            AddButtons();
         }
 
         private void AddTab(string tabName, List<GhostWarp> warps)

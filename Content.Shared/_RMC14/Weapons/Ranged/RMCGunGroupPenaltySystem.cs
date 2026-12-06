@@ -11,14 +11,11 @@ using Content.Shared._RNMC14.DualWielding;
 
 namespace Content.Shared._RMC14.Weapons.Ranged;
 
-public sealed class RMCGunGroupPenaltySystem : EntitySystem
+public sealed partial class RMCGunGroupPenaltySystem : EntitySystem
 {
-    [Dependency] private readonly SharedGunSystem _gun = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly CMGunSystem _rmcGun = default!;
-    // RNMC Start
-    [Dependency] private readonly SharedDualWieldSystem _dualWield = default!;
-    // RNMC End
+    [Dependency] private SharedGunSystem _gun = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private CMGunSystem _rmcGun = default!;
 
     private EntityQuery<GunGroupPenaltyComponent> _gunGroupPenalty;
     private EntityQuery<ProjectileComponent> _projectileQuery;

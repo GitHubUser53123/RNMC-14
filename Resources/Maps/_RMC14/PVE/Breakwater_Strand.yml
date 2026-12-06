@@ -99,6 +99,9 @@ entities:
     - type: OccluderTree
     - type: RMCWeatherCycle
       minTimeBetweenEvents: 20
+      minTimeBetweenChecks: 0
+      minCheckVariance: 0
+      startChance: 1
       weatherEvents:
       - lightningSound: !type:SoundCollectionSpecifier
           collection: RMCThunder
@@ -106,9 +109,22 @@ entities:
         - RMCColorSequenceLightningSharpPeak
         - RMCColorSequenceLightningFlicker
         lightningChance: 0.02
+        fireSmotheringStrength: 4
         weatherType: RMCStrataStormLight
+        screenOverlay: Medium
         duration: 1000
         name: Heavy Rain
+<<<<<<< HEAD
+=======
+        displayName: rmc-weather-name-heavy-rain
+  - uid: 2
+    components:
+    - type: MetaData
+      name: grid
+    - type: Transform
+      pos: 0.328125,-0.609375
+      parent: 1
+>>>>>>> upstream/master
     - type: MapGrid
       chunks:
         0,0:

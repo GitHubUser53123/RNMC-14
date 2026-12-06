@@ -2,9 +2,8 @@ using Content.Shared.Atmos.Rotting;
 using Content.Shared._RMC14.Body;
 using Content.Shared._RMC14.Hands;
 using Content.Shared._RMC14.Marines.Skills;
-using Content.Shared._RMC14.Medical.Defibrillator;
-using Content.Shared._RMC14.Medical.HUD;
-using Content.Shared._RMC14.Medical.HUD.Components;
+using Content.Shared._RMC14.Medical.Wounds;
+using Content.Shared._RMC14.Mobs;
 using Content.Shared._RMC14.Temperature;
 using Content.Shared._RMC14.Medical.Unrevivable;
 using Content.Shared._RMC14.Medical.Wounds;
@@ -20,38 +19,37 @@ using Content.Shared.Popups;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Timing;
+using Content.Shared.UserInterface;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
 namespace Content.Shared._RMC14.Medical.Scanner;
 
-public sealed class HealthScannerSystem : EntitySystem
+public sealed partial class HealthScannerSystem : EntitySystem
 {
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly SharedEntityStorageSystem _entityStorage = default!;
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedRMCBloodstreamSystem _rmcBloodstream = default!;
-    [Dependency] private readonly RMCHandsSystem _rmcHands = default!;
-    [Dependency] private readonly SharedRMCTemperatureSystem _rmcTemperature = default!;
-    [Dependency] private readonly RMCUnrevivableSystem _rmcUnrevivable = default!;
-    [Dependency] private readonly SharedRottingSystem _rotting = default!;
-    [Dependency] private readonly SkillsSystem _skills = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
-    [Dependency] private readonly UseDelaySystem _useDelay = default!;
-    [Dependency] private readonly MobStateSystem _mob = default!;
-    [Dependency] private readonly MobThresholdSystem _thresholds = default!;
-    [Dependency] private readonly SharedWoundsSystem _wounds = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedEntityStorageSystem _entityStorage = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedRMCBloodstreamSystem _rmcBloodstream = default!;
+    [Dependency] private RMCHandsSystem _rmcHands = default!;
+    [Dependency] private RMCPulseSystem _rmcPulse = default!;
+    [Dependency] private SharedRMCTemperatureSystem _rmcTemperature = default!;
+    [Dependency] private SkillsSystem _skills = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private UseDelaySystem _useDelay = default!;
+    [Dependency] private SharedInteractionSystem _interact = default!;
 
     public override void Initialize()
     {
         SubscribeLocalEvent<HealthScannerComponent, AfterInteractEvent>(OnAfterInteract);
         SubscribeLocalEvent<HealthScannerComponent, DoAfterAttemptEvent<HealthScannerDoAfterEvent>>(OnDoAfterAttempt);
         SubscribeLocalEvent<HealthScannerComponent, HealthScannerDoAfterEvent>(OnDoAfter);
+        SubscribeLocalEvent<HealthScannerComponent, ActivatableUIOpenAttemptEvent>(OnUIActivateAttempt);
     }
 
     private void OnAfterInteract(Entity<HealthScannerComponent> scanner, ref AfterInteractEvent args)
@@ -78,6 +76,19 @@ public sealed class HealthScannerSystem : EntitySystem
         }
 
         _doAfter.TryStartDoAfter(doAfter);
+    }
+
+    private void OnUIActivateAttempt(Entity<HealthScannerComponent> scanner, ref ActivatableUIOpenAttemptEvent args)
+    {
+        if (args.Cancelled)
+            return;
+
+        if (scanner.Comp.Target == null)
+        {
+            _popup.PopupClient(Loc.GetString("health-analyzer-window-no-patient-data-text"), scanner, args.User, PopupType.SmallCaution);
+
+            args.Cancel();
+        }
     }
 
     private void OnDoAfterAttempt(Entity<HealthScannerComponent> ent, ref DoAfterAttemptEvent<HealthScannerDoAfterEvent> args)
@@ -111,10 +122,8 @@ public sealed class HealthScannerSystem : EntitySystem
         Dirty(scanner);
 
         _audio.PlayPredicted(scanner.Comp.Sound, scanner, args.User);
+        _ui.OpenUi(scanner.Owner, HealthScannerUIKey.Key, args.User);
         UpdateUI(scanner);
-
-        if (scanner.Comp.Target != null)
-            _ui.OpenUi(scanner.Owner, HealthScannerUIKey.Key, args.User);
     }
 
     /// <param name="scanner">The Health Scanner</param>
@@ -176,14 +185,21 @@ public sealed class HealthScannerSystem : EntitySystem
                 _ui.CloseUi(scanner.Owner, HealthScannerUIKey.Key);
 
             scanner.Comp.Target = null;
+            Dirty(scanner);
             return;
         }
 
-        if (!_rmcHands.TryGetHolder(scanner, out _))
+        if (!_rmcHands.TryGetHolder(scanner, out var user) || !_interact.InRangeAndAccessible(user, scanner.Comp.Target.Value))
             return;
 
-        FixedPoint2 blood = 0;
-        FixedPoint2 maxBlood = 0;
+        var state = GetScanState(target, scanner.Comp.DetailLevel);
+        _ui.SetUiState(scanner.Owner, HealthScannerUIKey.Key, new HealthScannerBuiState(state));
+    }
+
+    public HealthScanState GetScanState(EntityUid target, HealthScanDetailLevel detailLevel)
+    {
+        var blood = FixedPoint2.Zero;
+        var maxBlood = FixedPoint2.Zero;
         if (_rmcBloodstream.TryGetBloodSolution(target, out var bloodstream))
         {
             blood = bloodstream.Volume;
@@ -194,129 +210,26 @@ public sealed class HealthScannerSystem : EntitySystem
         _rmcTemperature.TryGetCurrentTemperature(target, out var temperature);
 
         var bleeding = _rmcBloodstream.IsBleeding(target);
-        var state = new HealthScannerBuiState(GetNetEntity(target), blood, maxBlood, temperature, chemicals, bleeding);
-        FillBaseMedicalReadout(target, state);
+        var damage = TryComp<DamageableComponent>(target, out var dam) ? dam.Damage : new();
+        var wounds = TryComp<WoundedComponent>(target, out var wound) ? wound.Wounds : new();
+        var woundTypes = wound != null ? wound.WoundGroups : new();
+        var mobState = TryComp<MobStateComponent>(target, out var mob) ? mob.CurrentState : MobState.Alive;
 
-        EntityUid? examiner = null;
-        if (_rmcHands.TryGetHolder(scanner, out var holder))
-            examiner = holder;
-        var buildEv = new HealthScannerBuildStateEvent(scanner.Owner, target, examiner, state);
-        RaiseLocalEvent(scanner.Owner, ref buildEv);
-
-        _ui.SetUiState(scanner.Owner, HealthScannerUIKey.Key, state);
-    }
-
-    private void FillBaseMedicalReadout(EntityUid target, HealthScannerBuiState state)
-    {
-        if (TryComp<DamageableComponent>(target, out var damageable))
-        {
-            state.Damage.Brute = damageable.DamagePerGroup.GetValueOrDefault("Brute");
-            state.Damage.Burn = damageable.DamagePerGroup.GetValueOrDefault("Burn");
-            state.Damage.Toxin = damageable.DamagePerGroup.GetValueOrDefault("Toxin");
-            state.Damage.Airloss = damageable.DamagePerGroup.GetValueOrDefault("Airloss");
-            state.Damage.Genetic = damageable.DamagePerGroup.GetValueOrDefault("Genetic");
-            state.Damage.Total = damageable.TotalDamage;
-        }
-
-        if (TryComp<WoundedComponent>(target, out var wounded))
-        {
-            state.Damage.UntreatedBruteWounds = _wounds.HasUntreated((target, wounded), wounded.BruteWoundGroup);
-            state.Damage.UntreatedBurnWounds = _wounds.HasUntreated((target, wounded), wounded.BurnWoundGroup);
-        }
-
-        if (TryComp<MobStateComponent>(target, out var mob))
-            state.MobState = mob.CurrentState;
-
-        if (_thresholds.TryGetIncapThreshold(target, out var incap))
-        {
-            state.HasIncapThreshold = true;
-            state.IncapThreshold = incap.Value;
-        }
-
-        if (_thresholds.TryGetDeadThreshold(target, out var dead))
-        {
-            state.HasDeadThreshold = true;
-            state.DeadThreshold = dead.Value;
-        }
-
-        state.VictimBurst = HasComp<VictimBurstComponent>(target);
-        state.VictimInfected = HasComp<VictimInfectedComponent>(target);
-        state.HolocardXeno = TryComp<HolocardStateComponent>(target, out var holocard) &&
-            holocard.HolocardStatus == HolocardStatus.Xeno;
-        state.PermaDead = _mob.IsDead(target) &&
-            (state.VictimBurst ||
-             _rotting.IsRotten(target) ||
-             _rmcUnrevivable.IsUnrevivable(target) ||
-             HasComp<RMCDefibrillatorBlockedComponent>(target));
-
-        FillAdviceReadout(state);
-    }
-
-    private void FillAdviceReadout(HealthScannerBuiState state)
-    {
-        var advice = state.Advice;
-        var damage = state.Damage;
-        var isDead = state.MobState == MobState.Dead;
-        var isCritical = state.MobState == MobState.Critical;
-        var chemicals = state.Chemicals;
-
-        if (isDead)
-        {
-            if (state.HasDeadThreshold)
-            {
-                if (state.DeadThreshold + 30 < damage.Total &&
-                    chemicals != null &&
-                    !chemicals.ContainsReagent("CMEpinephrine", null))
-                {
-                    advice.NeedsEpinephrine = true;
-                }
-                else
-                {
-                    advice.ShowRepeatedDefibWarning = state.DeadThreshold - 20 <= damage.Total &&
-                        !damage.UntreatedBruteWounds &&
-                        !damage.UntreatedBurnWounds;
-                    advice.ShowDefib = !advice.ShowRepeatedDefibWarning && state.DeadThreshold > damage.Total;
-                }
-            }
-
-            advice.ShowCpr = true;
-        }
-
-        advice.ShowLarvaBursted = state.VictimBurst;
-        advice.ShowLarvaSurgery = !state.VictimBurst && (state.VictimInfected || state.HolocardXeno);
-        advice.ShowBruteWounds = damage.UntreatedBruteWounds;
-        advice.ShowBurnWounds = damage.UntreatedBurnWounds;
-
-        if (state.Blood < state.MaxBlood)
-        {
-            var bloodPercent = state.Blood / state.MaxBlood;
-            advice.ShowBloodPack = bloodPercent < 0.85;
-            advice.ShowFood = bloodPercent < 0.9 &&
-                chemicals != null &&
-                !chemicals.ContainsReagent("Nutriment", null);
-        }
-
-        if (damage.Airloss > 0 && !isDead)
-        {
-            advice.ShowCprCrit = damage.Airloss > 10 && isCritical;
-            advice.ShowDexalin = damage.Airloss > 30 &&
-                chemicals != null &&
-                !chemicals.ContainsReagent("CMDexalin", null);
-        }
-
-        advice.ShowBicaridine = damage.Brute > 30 &&
-            chemicals != null &&
-            !chemicals.ContainsReagent("CMBicaridine", null) &&
-            !isDead;
-        advice.ShowKelotane = damage.Burn > 30 &&
-            chemicals != null &&
-            !chemicals.ContainsReagent("CMKelotane", null) &&
-            !isDead;
-        advice.ShowDylovene = damage.Toxin > 10 &&
-            chemicals != null &&
-            !chemicals.ContainsReagent("CMDylovene", null) &&
-            !chemicals.ContainsReagent("Inaprovaline", null) &&
-            !isDead;
+        return new HealthScanState(
+            GetNetEntity(target),
+            mobState,
+            damage,
+            wounds,
+            woundTypes,
+            blood,
+            maxBlood,
+            temperature,
+            pulse,
+            chemicals,
+            bleeding,
+            detailLevel,
+            _net.IsClient // TODO RMC14 predict temperature
+        );
     }
 
     public override void Update(float frameTime)
@@ -332,7 +245,10 @@ public sealed class HealthScannerSystem : EntitySystem
                 continue;
 
             active.UpdateAt = time + active.UpdateCooldown;
-            UpdateUI((uid, active));
+
+            //Only update the UI if delay would be zero and its in our hands
+            if (_rmcHands.TryGetHolder(uid, out var user) && _skills.GetDelay(user, uid) <= TimeSpan.Zero)
+                UpdateUI((uid, active));
         }
     }
 }

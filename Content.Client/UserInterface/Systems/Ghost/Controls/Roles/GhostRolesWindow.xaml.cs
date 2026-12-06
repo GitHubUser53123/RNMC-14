@@ -28,10 +28,9 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
 
         public void ClearEntries()
         {
-            _availableRoleCount = 0;
-            _entries.Clear();
-            EntryContainer.DisposeAllChildren();
-            UpdateVisibleEntries();
+            NoRolesMessage.Visible = true;
+            EntryContainer.RemoveAllChildren();
+            _collapsibleBoxes.Clear();
         }
 
         public void SaveCollapsibleBoxesStates()
