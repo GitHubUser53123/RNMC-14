@@ -486,7 +486,7 @@
       types:
         Piercing: 30
   - type: HoloTargeting
-    stacks: 15
+    stacks: 30
 
 - type: Tag
   id: RMCMagazineSmartGun

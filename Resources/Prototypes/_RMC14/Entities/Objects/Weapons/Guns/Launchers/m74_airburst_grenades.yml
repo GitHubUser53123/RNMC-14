@@ -368,7 +368,7 @@
     layers:
     - state: hornet_round
   - type: HoloTargeting
-    stacks: 20
+    stacks: 40
   - type: Projectile
     impactEffect: BulletImpactEffect
     damage:

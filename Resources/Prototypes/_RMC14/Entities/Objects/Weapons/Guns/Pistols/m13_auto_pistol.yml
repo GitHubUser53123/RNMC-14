@@ -21,10 +21,10 @@
     burstScatterMult: 5
     modifiers:
       FullAuto:
-        maxScatterModifier: 5.5
+        maxScatterModifier: 7.5
         useBurstScatterMult: true
         unwieldedScatterMultiplier: 1.35
-        shotsToMaxScatter: 40
+        shotsToMaxScatter: 25
     baseFireModes:
     - FullAuto
   - type: Sprite
