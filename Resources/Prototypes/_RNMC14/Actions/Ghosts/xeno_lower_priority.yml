@@ -1,0 +1,21 @@
+- type: entity
+  id: ActionXenoLowerPriority
+  name: Xeno Lower Priority
+  description: Toggle whether xenonids ignore this entity as a target. Only works on entities xenonids normally target. I also spent an hour making this sprite, I am terrible at spriting.
+  components:
+  - type: Action
+    itemIconStyle: NoItem
+    icon:
+      sprite: _RNMC14/Actions/xenolowerpriority.rsi
+      state: icon
+  - type: TargetAction
+    repeat: false
+  - type: EntityTargetAction
+    event: !type:LowerXenoPriorityActionEvent
+    canTargetSelf: false
+    blacklist:
+      components:
+      - Xeno
+    whitelist:
+      components:
+      - Damageable

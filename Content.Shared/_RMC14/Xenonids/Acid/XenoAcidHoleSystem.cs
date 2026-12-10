@@ -218,7 +218,14 @@ public sealed class XenoAcidHoleSystem : EntitySystem
         if (!TryGetActiveHole(wall, out var hole))
             return;
 
-        TryStartBreak(args.Attacker, hole);
+        // RNMC start, i don't know why this wasn't a thing beforehand.
+        if (!TryStartBreak(args.Attacker, hole) &&
+            _xenoQuery.HasComp(args.Attacker) &&
+            _size.TryGetSize(args.Attacker, out var size) && size <= RMCSizes.Xeno)
+        {
+            TryStartCrawl(args.Attacker, hole);
+        }
+        // rnmc end
     }
 
     private void OnWallTerminating(Entity<XenoAcidHoleWallComponent> wall, ref EntityTerminatingEvent args)
@@ -396,10 +403,15 @@ public sealed class XenoAcidHoleSystem : EntitySystem
     {
         if (_net.IsClient || args.Cancelled)
             return;
-
-        TryStartBreak(args.Attacker, hole);
+// RNMC Start
+        if (!TryStartBreak(args.Attacker, hole) &&
+            _xenoQuery.HasComp(args.Attacker) &&
+            _size.TryGetSize(args.Attacker, out var size) && size <= RMCSizes.Xeno)
+        {
+            TryStartCrawl(args.Attacker, hole);
+        }
     }
-
+// RNMC End
     private bool TryGetHoleWall(Entity<XenoAcidHoleComponent> hole, out Entity<XenoAcidHoleWallComponent> wall)
     {
         wall = default;
@@ -837,6 +849,10 @@ public sealed class XenoAcidHoleSystem : EntitySystem
         var doAfter = new DoAfterArgs(EntityManager, user, hole.Comp.CrawlDelay, ev, hole, hole)
         {
             BreakOnMove = true,
+            // RNMC start
+            BlockDuplicate = true,
+            CancelDuplicate = false,
+            // RNMC end
             DuplicateCondition = DuplicateConditions.SameEvent
         };
 
