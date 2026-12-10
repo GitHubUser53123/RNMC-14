@@ -1,0 +1,21 @@
+- type: entity
+  id: ActionRaiseXenoPriority
+  name: Raise Xeno Priority
+  description: Toggle whether xenonids prioritize or are able to target this entity.
+  components:
+  - type: Action
+    itemIconStyle: NoItem
+    icon:
+      sprite: Objects/Misc/killsign.rsi
+      state: icon
+  - type: TargetAction
+    repeat: false
+  - type: EntityTargetAction
+    event: !type:RaiseXenoPriorityActionEvent
+    canTargetSelf: false
+    blacklist:
+      components:
+      - Xeno
+    whitelist:
+      components:
+      - Damageable
