@@ -260,8 +260,8 @@ namespace Content.Client.Administration.UI
 
                 if (!_adminManager.HasFlag(combinedFlags))
                 {
-                    //editButton.Disabled = true; RNMC14 - temp disabled
-                    //editButton.ToolTip = Loc.GetString("permissions-eui-do-not-have-required-flags-to-edit-admin-tooltip");
+                    editButton.Disabled = true;
+                    editButton.ToolTip = Loc.GetString("permissions-eui-do-not-have-required-flags-to-edit-admin-tooltip");
                 }
             }
 
