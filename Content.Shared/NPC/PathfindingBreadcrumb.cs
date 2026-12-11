@@ -120,4 +120,10 @@ public enum PathfindingBreadcrumbFlag : ushort
     /// Is there climbing involved
     /// </summary>
     Climb = 1 << 4,
+
+    /// RNMC
+    /// <summary>
+    /// Is there an acid hole in a wall on this tile
+    /// </summary>
+    Hole = 1 << 5,
 }

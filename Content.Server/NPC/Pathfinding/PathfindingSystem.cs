@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Content.Server.Administration.Managers;
 using Content.Server.Destructible;
 using Content.Server.NPC.Systems;
+using Content.Shared._RMC14.Xenonids.Acid;
 using Content.Shared.Access.Components;
 using Content.Shared.Administration;
 using Content.Shared.Climbing.Components;
@@ -72,6 +73,10 @@ namespace Content.Server.NPC.Pathfinding
         private EntityQuery<DestructibleComponent> _destructibleQuery;
         private EntityQuery<DoorComponent> _doorQuery;
         private EntityQuery<ClimbableComponent> _climbableQuery;
+        // RNMC Start
+        private EntityQuery<XenoAcidHoleComponent> _acidHoleQuery;
+        private EntityQuery<XenoAcidHoleWallComponent> _acidHoleWallQuery;
+        // RNMC End
         private EntityQuery<FixturesComponent> _fixturesQuery;
         private EntityQuery<MapGridComponent> _gridQuery;
         private EntityQuery<TransformComponent> _xformQuery;
@@ -84,6 +89,10 @@ namespace Content.Server.NPC.Pathfinding
             _destructibleQuery = GetEntityQuery<DestructibleComponent>();
             _doorQuery = GetEntityQuery<DoorComponent>();
             _climbableQuery = GetEntityQuery<ClimbableComponent>();
+            // RNMC Start
+            _acidHoleQuery = GetEntityQuery<XenoAcidHoleComponent>();
+            _acidHoleWallQuery = GetEntityQuery<XenoAcidHoleWallComponent>();
+            // RNMC End
             _fixturesQuery = GetEntityQuery<FixturesComponent>();
             _gridQuery = GetEntityQuery<MapGridComponent>();
             _xformQuery = GetEntityQuery<TransformComponent>();

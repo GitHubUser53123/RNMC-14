@@ -4,6 +4,7 @@ using Content.Server.Examine;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
 using Content.Shared.Climbing;
+using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.NPC;
@@ -205,6 +206,16 @@ public sealed partial class NPCSteeringSystem
             // Node needs some kind of special handling like access or smashing.
             if (steering.CurrentPath.TryPeek(out var node) && !IsFreeSpace(uid, steering, node))
             {
+// RNMC Start
+// While they have the "Activedoafter" comp, they stop attacking, and stop moving. If this breaks something unforeseen comment it out.
+                if (HasComp<ActiveDoAfterComponent>(uid))
+                {
+                    Array.Clear(steering.Interest);
+                    Array.Clear(steering.Danger);
+                    SetDirection(uid, mover, steering, Vector2.Zero, clear: false);
+                    return true;
+                }
+// RNMC End
                 // Ignore stuck while handling obstacles.
                 ResetStuck(steering, ourCoordinates);
                 SteeringObstacleStatus status;

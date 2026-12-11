@@ -1,6 +1,7 @@
 using Content.Server.Destructible;
 using Content.Shared._RMC14.Admin.AdminGhost;
 using Content.Shared._RMC14.Xenonids;
+using Content.Shared._RMC14.Xenonids.Acid;
 using Content.Shared._RNMC14.XenoTargeting;
 using Content.Shared.Actions;
 using Content.Shared.Damage;
@@ -26,6 +27,12 @@ public sealed class RNMCXenoTargetPrioritySystem : EntitySystem
         SubscribeLocalEvent<RMCAdminGhostComponent, LowerXenoPriorityActionEvent>(OnLowerXenoPriority);
         SubscribeLocalEvent<DamageableComponent, MobStateChangedEvent>(OnTargetMobStateChanged);
         SubscribeLocalEvent<DamageableComponent, DamageChangedEvent>(OnTargetDamageChanged);
+        SubscribeLocalEvent<XenoAcidHoleWallComponent, XenoAcidHoleCreatedEvent>(OnTargetHoleCreated);
+    }
+
+    private void OnTargetHoleCreated(EntityUid uid, XenoAcidHoleWallComponent comp, XenoAcidHoleCreatedEvent args)
+    {
+        ClearRaisedPriority(uid);
     }
 
     private void OnTargetMobStateChanged(EntityUid uid, DamageableComponent comp, MobStateChangedEvent args)

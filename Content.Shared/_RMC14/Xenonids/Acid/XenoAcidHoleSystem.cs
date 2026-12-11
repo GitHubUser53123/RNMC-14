@@ -670,6 +670,8 @@ public sealed class XenoAcidHoleSystem : EntitySystem
 
         wall.Comp.Hole = hole;
         Dirty(wall);
+        // RNMC
+        RaiseLocalEvent(wall.Owner, new XenoAcidHoleCreatedEvent(wall.Owner));
 
         if (_occluderQuery.TryComp(wall, out var occluder))
             _occluder.SetEnabled(wall.Owner, false, occluder);
@@ -709,6 +711,9 @@ public sealed class XenoAcidHoleSystem : EntitySystem
         wall.Comp.Hole = null;
         wall.Comp.PendingDirection = null;
         Dirty(wall);
+
+        if (hole.HasValue)
+            RaiseLocalEvent(wall.Owner, new XenoAcidHoleRemovedEvent(wall.Owner));
 
         if (!TerminatingOrDeleted(wall.Owner) &&
             _occluderQuery.TryComp(wall, out var occluder))

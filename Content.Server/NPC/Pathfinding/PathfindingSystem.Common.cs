@@ -70,6 +70,14 @@ public sealed partial class PathfindingSystem
             {
                 modifier += 10f;
             }
+            // RNMC Start
+            else if ((end.Data.Flags & PathfindingBreadcrumbFlag.Hole) != 0x0 &&
+                     (request.Flags & PathFlags.Smashing) != 0x0)
+            {
+                // lower if they like crawling through holes too much
+                modifier += 1.5f;
+            }
+            // RNMC End
             else if ((request.Flags & PathFlags.Smashing) != 0x0 && end.Data.Damage > 0f)
             {
                 modifier += 10f + end.Data.Damage / 100f;
