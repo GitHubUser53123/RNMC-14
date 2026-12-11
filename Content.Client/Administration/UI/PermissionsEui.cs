@@ -257,12 +257,6 @@ namespace Content.Client.Administration.UI
                 var editButton = new Button { Text = Loc.GetString("permissions-eui-edit-title-button") };
                 editButton.OnPressed += _ => OnEditPressed(admin);
                 al.AddChild(editButton);
-
-                if (!_adminManager.HasFlag(combinedFlags))
-                {
-                    //editButton.Disabled = true; RNMC14 - temp disabled
-                    //editButton.ToolTip = Loc.GetString("permissions-eui-do-not-have-required-flags-to-edit-admin-tooltip");
-                }
             }
 
             _menu.AdminRanksList.RemoveAllChildren();
