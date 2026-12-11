@@ -44,7 +44,9 @@ using Microsoft.Extensions.ObjectPool;
 using Robust.Server.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-using Content.Shared._RMC14.Stealth; // RNMC14
+// RNMC14
+using Content.Shared._RMC14.Stealth;
+using Content.Shared._RNMC14.XenoTargeting;
 
 namespace Content.Server.NPC.Systems;
 
@@ -109,6 +111,9 @@ public sealed class NPCUtilitySystem : EntitySystem
         if (_container.TryGetContainingContainer(owner, out _))
             return UtilityResult.Empty;
 
+        // RNMC
+        var ownerIsXeno = HasComp<XenoComponent>(owner);
+
         var weh = _proto.Index<UtilityQueryPrototype>(proto);
         var ents = _entPool.Get();
 
@@ -139,7 +144,15 @@ public sealed class NPCUtilitySystem : EntitySystem
             if (results.Count > weh.Limit)
                 break;
 
+            // RNMC
+            if (ownerIsXeno && HasComp<XenoIgnoredTargetComponent>(ent))
+            {
+                continue;
+            }
+
             var score = 1f;
+            // RNMC
+            var priorityBoost = ownerIsXeno && HasComp<XenoPriorityTargetComponent>(ent) ? 2f : 1f;
 
             foreach (var con in weh.Considerations)
             {
@@ -152,11 +165,14 @@ public sealed class NPCUtilitySystem : EntitySystem
 
                 // If the score is too low OR we only care about best entity then early out.
                 // Due to the adjusted score only being able to decrease it can never exceed the highest from here.
-                if (score <= 0f || bestOnly && score <= highestScore)
+                if (score <= 0f || bestOnly && score * priorityBoost <= highestScore)
                 {
                     break;
                 }
             }
+
+            // RNMC
+            score *= priorityBoost;
 
             if (score <= 0f)
                 continue;
@@ -572,7 +588,7 @@ public sealed class NPCUtilitySystem : EntitySystem
                 {
                     foreach (var ent in _npcFaction.GetNearbyHostiles(owner, vision))
                     {
-                            // RNMC14 start
+                            // RNMC sart
                             if (!TryComp<EntityActiveInvisibleComponent>(ent, out var invis))
                             {
                                 entities.Add(ent);
@@ -592,9 +608,17 @@ public sealed class NPCUtilitySystem : EntitySystem
 
                                 entities.Add(entity);
                             }
-                            // RNMC end
                         }
-                        // End RMC
+
+                        if (HasComp<XenoComponent>(owner))
+                        {
+                            var mapPos = _transform.GetMapCoordinates(owner, xform: _xformQuery.GetComponent(owner));
+                            foreach (var forced in _lookup.GetEntitiesInRange<XenoForcedTargetComponent>(mapPos, vision))
+                            {
+                                entities.Add(forced.Owner);
+                            }
+                        }
+                        // End NMC
                     }
                 break;
             }
