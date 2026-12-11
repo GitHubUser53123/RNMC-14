@@ -274,6 +274,12 @@ namespace Content.Client.Administration.UI
                 var editButton = new Button { Text = Loc.GetString("permissions-eui-edit-admin-rank-button") };
                 editButton.OnPressed += _ => OnEditRankPressed(kv);
                 _menu.AdminRanksList.AddChild(editButton);
+
+                if (!_adminManager.HasFlag(rank.Flags))
+                {
+                    editButton.Disabled = true;
+                    editButton.ToolTip = Loc.GetString("permissions-eui-do-not-have-required-flags-to-edit-rank-tooltip");
+                }
             }
         }
 
@@ -399,7 +405,7 @@ namespace Content.Client.Administration.UI
                 {
                     // Can only grant out perms you also have yourself.
                     // Primarily intended to prevent people giving themselves +HOST with +PERMISSIONS but generalized.
-                    // var disable = !ui._adminManager.HasFlag(flag);
+                    var disable = !ui._adminManager.HasFlag(flag);
                     var flagName = flag.ToString().ToUpper();
 
                     var group = new ButtonGroup();
