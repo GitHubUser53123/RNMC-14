@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._RMC14.Xenonids;
 using Content.Shared._RNMC14.XenoTargeting;
 using Content.Shared.Ghost;
 using Robust.Client.GameObjects;
@@ -38,7 +39,8 @@ public sealed class XenoTargetingOverlay : Overlay
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        if (!_entity.HasComponent<GhostComponent>(_players.LocalEntity))
+        var local = _players.LocalEntity;
+        if (!(_entity.HasComponent<GhostComponent>(local) || _entity.HasComponent<XenoComponent>(local)))
             return;
 
         var texture = _sprite.GetFrame(KillSignSprite, _timing.CurTime);

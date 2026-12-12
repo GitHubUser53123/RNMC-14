@@ -12,6 +12,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+// RNMC
+using Content.Shared.Damage;
+using Content.Shared._RMC14.Xenonids.Acid;
 
 namespace Content.Server.NPC.Pathfinding;
 
@@ -46,6 +49,10 @@ public sealed partial class PathfindingSystem
         SubscribeLocalEvent<CollisionLayerChangeEvent>(OnCollisionLayerChange);
         SubscribeLocalEvent<PhysicsBodyTypeChangedEvent>(OnBodyTypeChange);
         SubscribeLocalEvent<TileChangedEvent>(OnTileChange);
+        // RNMC
+        SubscribeLocalEvent<DamageableComponent, XenoAcidHoleCreatedEvent>(OnAcidHoleCreated);
+        SubscribeLocalEvent<DamageableComponent, XenoAcidHoleRemovedEvent>(OnAcidHoleRemoved);
+        // RNMC End
         _transform.OnGlobalMoveEvent += OnMoveEvent;
     }
 
@@ -269,6 +276,28 @@ public sealed partial class PathfindingSystem
         }
     }
 
+    // RNMC
+    private void OnAcidHoleCreated(EntityUid uid, DamageableComponent comp, XenoAcidHoleCreatedEvent args)
+    {
+        DirtyHoleChunk(uid);
+    }
+
+    private void OnAcidHoleRemoved(EntityUid uid, DamageableComponent comp, XenoAcidHoleRemovedEvent args)
+    {
+        DirtyHoleChunk(uid);
+    }
+
+    private void DirtyHoleChunk(EntityUid wall)
+    {
+        var xform = Transform(wall);
+
+        if (xform.GridUid == null)
+            return;
+
+        var aabb = _lookup.GetAABBNoContainer(wall, xform.Coordinates.Position, xform.LocalRotation);
+        DirtyChunkArea(xform.GridUid.Value, aabb);
+    }
+// RNMC End
     private void OnMoveEvent(ref MoveEvent ev)
     {
         if (!_fixturesQuery.TryGetComponent(ev.Sender, out var fixtures) ||
@@ -529,6 +558,14 @@ public sealed partial class PathfindingSystem
                                 flags |= PathfindingBreadcrumbFlag.Climb;
                             }
 
+                            // RNMC
+                            if (_acidHoleWallQuery.TryGetComponent(ent, out var holeWall) &&
+                                holeWall.Hole is { Valid: true } holeUid &&
+                                _acidHoleQuery.HasComponent(holeUid))
+                            {
+                                flags |= PathfindingBreadcrumbFlag.Hole;
+                            }
+                            // RNMC End
                             if (_destructibleQuery.TryGetComponent(ent, out var damageable))
                             {
                                 damage += _destructible.DestroyedAt(ent, damageable).Float();
