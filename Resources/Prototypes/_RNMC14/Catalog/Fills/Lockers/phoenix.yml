@@ -1,0 +1,8 @@
+- type: entityTable
+  id: RNMCPhoenixMarineApparelFill
+  table: !type:AllSelector
+    children:
+    - id: ArmorHelmetM10
+    - id: CMVendorHeadsetSquad
+    - id: RMCJumpsuitMarinePatch
+    - id: CMBootsBlackFilled

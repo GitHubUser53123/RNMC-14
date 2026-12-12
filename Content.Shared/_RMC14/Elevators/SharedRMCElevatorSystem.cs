@@ -62,6 +62,9 @@ public abstract class SharedRMCElevatorSystem : EntitySystem
 
     private void OnPanelOpen(Entity<RMCElevatorPanelComponent> ent, ref AfterActivatableUIOpenEvent args)
     {
+        if (ent.Comp.LinkedDestination == null)
+            TryLink(ent);
+
         RefreshUI(ent, true);
         RefreshUI(ent, false);
     }
@@ -145,6 +148,7 @@ public abstract class SharedRMCElevatorSystem : EntitySystem
             return false;
 
         ent.Comp.LinkedDestination = GetDestination(ent.Comp.ElevatorId, ent.Comp.LinkCode);
+        Dirty(ent);
 
         return ent.Comp.LinkedDestination != null;
     }
@@ -155,6 +159,7 @@ public abstract class SharedRMCElevatorSystem : EntitySystem
             return false;
 
         ent.Comp.LinkedDestination = GetDestination(ent.Comp.ElevatorId, ent.Comp.LinkCode);
+        Dirty(ent);
 
         return ent.Comp.LinkedDestination != null;
     }

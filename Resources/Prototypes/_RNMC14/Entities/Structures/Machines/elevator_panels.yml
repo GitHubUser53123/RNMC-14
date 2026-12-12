@@ -1,0 +1,66 @@
+# Phoenix elevator call buttons
+
+## Marine elevator
+
+- type: entity
+  abstract: true
+  parent: RMCElevatorPanelCallOnlyPower
+  id: RNMCElevatorPhoenixMarineCallButtonBase
+  components:
+  - type: RMCElevatorPanel
+    elevatorId: "rnmc-phoenix-marine"
+
+- type: entity
+  parent: RNMCElevatorPhoenixMarineCallButtonBase
+  id: RNMCElevatorPhoenixMarineFloor1CallButton
+  name: marine elevator call button
+  suffix: Phoenix Marine Floor 1
+  components:
+  - type: RMCElevatorPanel
+    linkCode: "floor1"
+
+- type: entity
+  parent: RNMCElevatorPhoenixMarineCallButtonBase
+  id: RNMCElevatorPhoenixMarineFloor2CallButton
+  name: marine elevator call button
+  suffix: Phoenix Marine Floor 2
+  components:
+  - type: RMCElevatorPanel
+    linkCode: "floor2"
+
+## Command elevator
+
+- type: entity
+  abstract: true
+  parent: RMCElevatorPanelCallOnlyPower
+  id: RNMCElevatorPhoenixCommandCallButtonBase
+  components:
+  - type: RMCElevatorPanel
+    elevatorId: "rnmc-phoenix-command"
+
+- type: entity
+  parent: RNMCElevatorPhoenixCommandCallButtonBase
+  id: RNMCElevatorPhoenixCommandFloor0CallButton
+  name: command elevator call button
+  suffix: Phoenix Command Floor 0
+  components:
+  - type: RMCElevatorPanel
+    linkCode: "floor0"
+
+- type: entity
+  parent: RNMCElevatorPhoenixCommandCallButtonBase
+  id: RNMCElevatorPhoenixCommandFloor1CallButton
+  name: command elevator call button
+  suffix: Phoenix Command Floor 1
+  components:
+  - type: RMCElevatorPanel
+    linkCode: "floor1"
+
+- type: entity
+  parent: RNMCElevatorPhoenixCommandCallButtonBase
+  id: RNMCElevatorPhoenixCommandFloor2CallButton
+  name: command elevator call button
+  suffix: Phoenix Command Floor 2
+  components:
+  - type: RMCElevatorPanel
+    linkCode: "floor2"

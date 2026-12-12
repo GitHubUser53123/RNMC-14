@@ -116,10 +116,7 @@ public sealed class RMCElevatorSystem : SharedRMCElevatorSystem
         var rotation = destTransform.LocalRotation;
 
         if (TryComp(ent, out PhysicsComponent? physics))
-        {
             _physics.SetLocalCenter(ent, physics, Vector2.Zero);
-            destCoords = destCoords.Offset(-physics.LocalCenter);
-        }
 
         if (ent.Comp.DestinationOffset != null)
             destCoords = destCoords.Offset(ent.Comp.DestinationOffset.Value);
@@ -272,7 +269,12 @@ public sealed class RMCElevatorSystem : SharedRMCElevatorSystem
                 continue;
 
             if (dest.LinkedDestination == null)
-                continue;
+            {
+                TryLink((uid, dest));
+
+                if (dest.LinkedDestination == null)
+                    continue;
+            }
 
             ToggleDoor(uid, door, bolts, (destination == null || dest.LinkedDestination != destination));
         }
