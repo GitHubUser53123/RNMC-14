@@ -1,0 +1,71 @@
+# marine elevator
+
+- type: entity
+  parent: RMCElevatorDestinationMarkerSpawner
+  id: RNMCElevatorPhoenixMarineOriginMarker
+  name: Floor 1
+  Suffix: Phoenix Marine Elevator Origin
+  description: Spawns the Marine Elevator at floor 1.
+  components:
+  - type: RMCElevatorDestination
+    elevatorId: "rnmc-phoenix-marine"
+    linkCode: "floor1"
+    openDoors: "floor1"
+  - type: GridSpawner
+    spawn: "/Maps/_RNMC14/Shuttles/phoenix_elevator_marine.yml"
+    ignoreGridFill: true
+    offset: "-3.5, 1.5"
+
+- type: entity
+  parent: RMCElevatorDestinationMarker
+  id: RNMCElevatorPhoenixMarineDestinationMarker
+  name: Floor 2
+  Suffix: Phoenix Marine Elevator Destination
+  description: Floor 2 destination for the Marine Elevator
+  components:
+  - type: RMCElevatorDestination
+    elevatorId: "rnmc-phoenix-marine"
+    linkCode: "floor2"
+    openDoors: "floor2"
+
+
+## command elevator
+
+- type: entity
+  parent: RMCElevatorDestinationMarkerSpawner
+  id: RNMCElevatorPhoenixCommandOriginMarker
+  name: Floor 0
+  suffix: Phoenix Command Elevator Origin
+  description: Spawns the Command Elevator at floor 0.
+  components:
+  - type: RMCElevatorDestination
+    elevatorId: "rnmc-phoenix-command"
+    linkCode: "floor0"
+  - type: GridSpawner
+    spawn: "/Maps/_RNMC14/Shuttles/phoenix_elevator_command.yml"
+    ignoreGridFill: true
+    offset: "-2.5, 1.5"
+
+
+- type: entity
+  parent: RMCElevatorDestinationMarker
+  id: RNMCElevatorPhoenixCommandDestinationMarker1
+  name: Floor 1
+  suffix: Phoenix Command Elevator Destination
+  description: Floor 1 stop for the Command Elevator
+  components:
+  - type: RMCElevatorDestination
+    elevatorId: "rnmc-phoenix-command"
+    linkCode: "floor1"
+
+- type: entity
+  parent: RMCElevatorDestinationMarker
+  id: RNMCElevatorPhoenixCommandDestinationMarker2
+  name: Floor 2
+  suffix: Phoenix Command Elevator Destination
+  description: Floor 2 stop for the Command Elevator
+  components:
+  - type: RMCElevatorDestination
+    elevatorId: "rnmc-phoenix-command"
+    linkCode: "floor2"
+

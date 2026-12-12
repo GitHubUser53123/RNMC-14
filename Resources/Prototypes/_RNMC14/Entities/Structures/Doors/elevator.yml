@@ -1,0 +1,84 @@
+## The fact I have to do any of this makes me violent.
+
+- type: entity
+  abstract: true
+  parent: RMCElevatorEntranceDoor
+  id: RNMCElevatorPhoenixMarineEntranceDoorBase
+  components:
+  - type: RMCElevatorDestinationDoor
+    elevatorId: "rnmc-phoenix-marine"
+
+- type: entity
+  parent: RNMCElevatorPhoenixMarineEntranceDoorBase
+  id: RNMCElevatorPhoenixMarineFloor1EntranceDoor
+  name: marine elevator entrance door
+  suffix: Phoenix Marine Floor 1
+  components:
+  - type: RMCElevatorDestinationDoor
+    linkCode: "floor1"
+  - type: Door
+    state: Open
+  - type: Occluder
+    enabled: false
+  - type: Physics
+    canCollide: false
+  - type: Airtight
+    airBlocked: false
+  - type: RadiationBlocker
+    enabled: false
+
+- type: entity
+  parent: RNMCElevatorPhoenixMarineEntranceDoorBase
+  id: RNMCElevatorPhoenixMarineFloor2EntranceDoor
+  name: marine elevator entrance door
+  suffix: Phoenix Marine Floor 2
+  components:
+  - type: RMCElevatorDestinationDoor
+    linkCode: "floor2"
+
+## Command elevator
+
+- type: entity
+  abstract: true
+  parent: RMCElevatorEntranceDoor
+  id: RNMCElevatorPhoenixCommandEntranceDoorBase
+  components:
+  - type: RMCElevatorDestinationDoor
+    elevatorId: "rnmc-phoenix-command"
+
+- type: entity
+  parent: RNMCElevatorPhoenixCommandEntranceDoorBase
+  id: RNMCElevatorPhoenixCommandFloor0EntranceDoor
+  name: command elevator entrance door
+  suffix: Phoenix Command Floor 0
+  components:
+  - type: RMCElevatorDestinationDoor
+    linkCode: "floor0"
+  - type: Door
+    state: Open
+  - type: Occluder
+    enabled: false
+  - type: Physics
+    canCollide: false
+  - type: Airtight
+    airBlocked: false
+  - type: RadiationBlocker
+    enabled: false
+
+- type: entity
+  parent: RNMCElevatorPhoenixCommandEntranceDoorBase
+  id: RNMCElevatorPhoenixCommandFloor1EntranceDoor
+  name: command elevator entrance door
+  suffix: Phoenix Command Floor 1
+  components:
+  - type: RMCElevatorDestinationDoor
+    linkCode: "floor1"
+
+- type: entity
+  parent: RNMCElevatorPhoenixCommandEntranceDoorBase
+  id: RNMCElevatorPhoenixCommandFloor2EntranceDoor
+  name: command elevator entrance door
+  suffix: Phoenix Command Floor 2
+  components:
+  - type: RMCElevatorDestinationDoor
+    linkCode: "floor2"

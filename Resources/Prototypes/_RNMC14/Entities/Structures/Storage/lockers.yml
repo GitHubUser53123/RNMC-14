@@ -81,3 +81,15 @@
     containers:
       entity_storage: !type:NestedSelector
         tableId: RNMCPMCTeamLeaderFill
+
+- type: entity
+  parent: CMClosetBaseUnanchored
+  id: RNMCClosetPhoenixMarineApparel
+  name: personal locker
+  description: An immobile storage unit.
+  suffix: PvE, Phoenix
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:NestedSelector
+        tableId: RNMCPhoenixMarineApparelFill

@@ -1,0 +1,38 @@
+- type: gameMap
+  id: Phoenix
+  mapName: Phoenix
+  mapPath: /Maps/_RNMC14/phoenix.yml
+  minPlayers: 0
+  maxPlayers: 75
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    Phoenix:
+      stationProto: StandardUNMCWarship
+      components:
+        - type: StationNameSetup
+          mapNameTemplate: 'USS Phoenix'
+        - type: StationJobs
+          availableJobs:
+            CMStaffOfficer: [1, 1]
+            CMSeniorEnlistedAdvisor: [1, 1]
+
+            # Military Police
+            CMMilitaryPolice: [2, 2]
+
+            # Auxillary
+            CMIntelOfficer: [1, 1]
+            CMPilotDropship: [1, 1]
+            CMPilotGunship: [1, 1]
+
+            # Requisition
+            CMCargoTech: [1,1]
+
+            # Marines
+            CMSquadLeader: [2, 2]
+            CMFireteamLeader: [2, 2]
+            CMSmartGunOperator: [2, 2]
+            CMWeaponsSpecialist: [2, 2]
+            CMCombatTech: [2,2]
+            CMHospitalCorpsman: [2, 2]
+            CMRifleman: [ 10, 10 ]

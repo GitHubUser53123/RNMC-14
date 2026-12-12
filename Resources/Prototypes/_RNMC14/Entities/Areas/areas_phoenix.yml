@@ -1,0 +1,186 @@
+- type: entity
+  parent: RMCAreaBase
+  id: RMCAreaPhoenix
+  name: USS Phoenix
+  suffix: USS Phoenix
+  components:
+  - type: Sprite
+    sprite: _RMC14/Areas/berkley.rsi
+    state: berkley
+  - type: Area
+    CAS: true
+    fulton: true
+    mortarPlacement: false
+    mortarFire: false
+    lasing: false
+    medevac: false
+    OB: true
+    supplyDrop: true
+    powerNet: phoenix
+    hijackEvacuationArea: false
+    hijackEvacuationWeight: 0
+    hijackEvacuationType: None
+  - type: IntelRescueSurvivorArea
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixBrig
+  name: Brig
+  components:
+  - type: Sprite
+    state: security
+
+- type: entity
+  parent: RMCAreaPhoenixBrig
+  id: RMCAreaPhoenixPointDefense
+  name: Point Defense
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixCombatInformationCenter
+  name: Combat Information Center
+  components:
+  - type: Sprite
+    state: command
+  - type: Area
+    minimapColor: '#2D3FA2EE'
+
+- type: entity
+  parent: RMCAreaPhoenixCombatInformationCenter
+  id: RMCAreaPhoenixCommandHallway
+  name: Command Hallway
+
+- type: entity
+  parent: RMCAreaPhoenixCombatInformationCenter
+  id: RMCAreaPhoenixStaffOfficersBunks
+  name: Staff Officers Bunks
+
+- type: entity
+  parent: RMCAreaPhoenixCombatInformationCenter
+  id: RMCAreaPhoenixIOsOffice
+  name: IOs Office
+  components:
+  - type: Area
+    retrieveItemObjective: true
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixMedical
+  name: Medical
+  components:
+  - type: Sprite
+    state: medical
+  - type: IntelRecoverCorpsesArea
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixRequisitions
+  name: Requisitions
+  components:
+  - type: Sprite
+    state: requi
+
+- type: entity
+  parent: RMCAreaPhoenixRequisitions
+  id: RMCAreaPhoenixRequisitionStorage
+  name: Requisition Storage
+
+- type: entity
+  parent: RMCAreaPhoenixRequisitions
+  id: RMCAreaPhoenixHangar
+  name: Hangar
+
+- type: entity
+  parent: RMCAreaPhoenixRequisitions
+  id: RMCAreaPhoenixVehicleHangar
+  name: Vehicle Hangar
+
+- type: entity
+  parent: RMCAreaPhoenixRequisitions
+  id: RMCAreaPhoenixPilotsRoom
+  name: Pilots Room
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixAlphaPreparation
+  name: Alpha Preparation
+  components:
+  - type: Sprite
+    state: alpha
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixBravoPreparation
+  name: Bravo Preparation
+  components:
+  - type: Sprite
+    state: bravo
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixFuelPump
+  name: Fuel Pump
+  components:
+  - type: Sprite
+    state: pump
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixHallway
+  name: Hallway
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixBriefingRoom
+  name: Briefing Room
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixBriefingHallway
+  name: Briefing Hallway
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixFiringRange
+  name: Firing Range
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixElevatorShaft
+  name: Elevator Shaft
+  components:
+  - type: Area
+    alwaysPowered: true
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixElevator
+  name: Elevator
+  components:
+  - type: Area
+    alwaysPowered: true
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixLavatory
+  name: Lavatory
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixDiningHall
+  name: Dining Hall
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixHypersleep
+  name: Hypersleep
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixSyntheticStorage
+  name: Synthetic Storage
+
+- type: entity
+  parent: RMCAreaPhoenix
+  id: RMCAreaPhoenixSEAOffice
+  name: SEA Office
