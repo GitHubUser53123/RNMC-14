@@ -10,7 +10,6 @@ using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Coordinates;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
-using Content.Shared.Body.Part;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.DoAfter;
@@ -180,9 +179,7 @@ public abstract class SharedXenoAcidSystem : EntitySystem
         if (args.Handled || args.Cancelled || args.Target is not { } target)
             return;
 
-        if (HasComp<BodyPartComponent>(target) ||
-            !TryComp(target, out CorrodibleComponent? corrodible) ||
-            !corrodible.IsCorrodible)
+        if (!TryComp(target, out CorrodibleComponent? corrodible) || !corrodible.IsCorrodible)
             return;
 
         if (!xeno.Comp.CanMeltStructures && corrodible.Structure)
@@ -352,9 +349,6 @@ public abstract class SharedXenoAcidSystem : EntitySystem
         TimeSpan time, SoundSpecifier? acidSound = null, bool inherit = false)
     {
         if (_net.IsClient)
-            return;
-
-        if (HasComp<BodyPartComponent>(target))
             return;
 
         EntityUid acid;
