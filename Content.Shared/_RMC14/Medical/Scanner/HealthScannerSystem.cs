@@ -197,12 +197,6 @@ public sealed class HealthScannerSystem : EntitySystem
         var state = new HealthScannerBuiState(GetNetEntity(target), blood, maxBlood, temperature, chemicals, bleeding);
         FillBaseMedicalReadout(target, state);
 
-        EntityUid? examiner = null;
-        if (_rmcHands.TryGetHolder(scanner, out var holder))
-            examiner = holder;
-        var buildEv = new HealthScannerBuildStateEvent(scanner.Owner, target, examiner, state);
-        RaiseLocalEvent(scanner.Owner, ref buildEv);
-
         _ui.SetUiState(scanner.Owner, HealthScannerUIKey.Key, state);
     }
 

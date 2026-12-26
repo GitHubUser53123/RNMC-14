@@ -1,5 +1,4 @@
 using Content.Shared._RMC14.Input;
-using Content.Shared._CMU14.Input;
 using Content.Shared.Input;
 using Robust.Shared.Input;
 
@@ -158,8 +157,6 @@ namespace Content.Client.Input
             human.AddFunction(CMKeyFunctions.RMCInteractWithOtherHand);
             human.AddFunction(CMKeyFunctions.RMCRest);
             human.AddFunction(CMKeyFunctions.RMCResist);
-            human.AddFunction(CMUKeyFunctions.CMUCycleBodyZoneTarget);
-            human.AddFunction(CMUKeyFunctions.CMUCycleBodyZoneTargetReverse);
 
             //Xenonid
             var xenonid = contexts.New("xenonid", "human");
