@@ -167,9 +167,7 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
         }
 
         if (TryComp<CMUSurgeryArmedStepComponent>(patient, out var existing)
-            && existing.LeafSurgeryId == surgeryId
-            && existing.TargetPartType == armedType
-            && existing.TargetSymmetry == armedSymmetry)
+            && existing.LeafSurgeryId == surgeryId)
         {
             existing.Surgeon = surgeon;
             existing.ArmedAt = Timing.CurTime;
@@ -295,31 +293,15 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
         if (!isRightTool && !hasWrongDamage)
             return false;
 
-        var hasTargetPart = TryFindClickedPart(patient, args.Target, armed.TargetPartType, armed.TargetSymmetry, out var targetPart);
-        if (!hasTargetPart && !IsReattachOnPatientBody(patient, args.Target, armed))
+        if (!TryFindClickedPart(patient, args.Target, armed.TargetPartType, armed.TargetSymmetry, out _)
+            && !IsReattachOnPatientBody(patient, args.Target, armed))
         {
             Popup.PopupEntity(Loc.GetString("cmu-medical-surgery-wrong-part"), patient, user, PopupType.SmallCaution);
             return true;
         }
 
-        if (!hasTargetPart)
-            targetPart = patient;
-
         if (isRightTool)
         {
-            if (!TryResolveArmedStepEntity(armed, out var stepEnt))
-            {
-                ClearArmed(patient, armed);
-                return true;
-            }
-
-            if (!RmcSurgery.CanPerformStep(user, patient, armed.TargetPartType, stepEnt, true, used, out var popup, out var reason, out _))
-            {
-                ShowStepInvalidPopup(patient, user, armed.TargetPartType, reason, popup);
-
-                return true;
-            }
-
             if (armed.RequiredToolCategory == "severed_limb"
                 && !LimbMatchesMissingSlot(patient, used, armed.TargetPartType, armed.TargetSymmetry))
             {
@@ -334,10 +316,9 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
             }
 
             if (Net.IsServer)
-            {
-                started = StartStepDoAfter(patient, armed, user, used, targetPart);
-            }
-            return true;
+                StartStepDoAfter(patient, armed, args.User, args.Used);
+            args.Handled = true;
+            return;
         }
 
         ApplyWrongToolDamage(user, patient, used, damageType, amount);
@@ -365,23 +346,6 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
             return;
 
         Popup.PopupEntity(Loc.GetString(locKey), patient, user, PopupType.SmallCaution);
-    }
-
-    private bool TryResolveArmedStepEntity(CMUSurgeryArmedStepComponent armed, out EntityUid stepEnt)
-    {
-        stepEnt = default;
-
-        if (RmcSurgery.GetSingleton(armed.SurgeryId) is not { } surgeryEnt)
-            return false;
-        if (!TryComp<CMSurgeryComponent>(surgeryEnt, out var surgeryComp))
-            return false;
-        if (armed.StepIndex < 0 || armed.StepIndex >= surgeryComp.Steps.Count)
-            return false;
-        if (RmcSurgery.GetSingleton(surgeryComp.Steps[armed.StepIndex]) is not { } resolvedStepEnt)
-            return false;
-
-        stepEnt = resolvedStepEnt;
-        return true;
     }
 
     private bool IsReattachOnPatientBody(EntityUid patient, EntityUid? clickTarget, CMUSurgeryArmedStepComponent armed)
@@ -415,7 +379,7 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
     ///     Override in the sealed server class so prediction rollback can't
     ///     re-raise the step event on the client.
     /// </summary>
-    protected virtual bool StartStepDoAfter(EntityUid patient, CMUSurgeryArmedStepComponent armed, EntityUid surgeon, EntityUid tool, EntityUid targetPart)
+    protected virtual void StartStepDoAfter(EntityUid patient, CMUSurgeryArmedStepComponent armed, EntityUid surgeon, EntityUid tool)
     {
         return false;
     }
@@ -429,7 +393,7 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
     ///     or raises <c>CMSurgeryCompleteEvent</c>. Shared no-ops so
     ///     prediction rollback can't double-apply state mutations.
     /// </summary>
-    protected virtual void RunStepEffect(EntityUid patient, CMUSurgeryArmedStepComponent armed, EntityUid surgeon, EntityUid? tool, EntityUid? targetPart)
+    protected virtual void RunStepEffect(EntityUid patient, CMUSurgeryArmedStepComponent armed, EntityUid surgeon)
     {
     }
 
@@ -437,13 +401,9 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
     {
         var (patient, armed) = ent;
 
-        if (!ArmedMatchesDoAfter(armed, args))
-            return;
-
         if (args.Cancelled)
         {
-            if (args.User == armed.Surgeon)
-                ClearArmed(patient, armed);
+            ClearArmed(patient, armed);
             return;
         }
 
@@ -451,17 +411,16 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
             return;
         args.Handled = true;
 
-        if (Net.IsServer)
-            RunStepEffect(patient, armed, args.User, args.Used, args.Target);
-    }
+        // Surgeon may have switched targets via a re-arm before the DoAfter
+        // resolved.
+        if (armed.Surgeon != args.User)
+            return;
 
-    private static bool ArmedMatchesDoAfter(CMUSurgeryArmedStepComponent armed, CMUSurgeryStepDoAfterEvent args)
-    {
-        return armed.SurgeryId == args.SurgeryId
-            && armed.LeafSurgeryId == args.LeafSurgeryId
-            && armed.StepIndex == args.StepIndex
-            && armed.TargetPartType == args.TargetPartType
-            && armed.TargetSymmetry == args.TargetSymmetry;
+        if (armed.SurgeryId != args.SurgeryId || armed.StepIndex != args.StepIndex)
+            return;
+
+        if (Net.IsServer)
+            RunStepEffect(patient, armed, args.User);
     }
 
     public bool TryGetMetadata(string surgeryId, out CMUSurgeryStepMetadataPrototype metadata)
