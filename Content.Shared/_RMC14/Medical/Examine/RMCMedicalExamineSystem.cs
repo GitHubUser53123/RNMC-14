@@ -24,7 +24,6 @@ public sealed class RMCMedicalExamineSystem : EntitySystem
     [Dependency] private readonly SharedBodySystem _body = default!;
     [Dependency] private readonly IConfigurationManager _cfg = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedSynthSystem _synth = default!;
 
     public override void Initialize()
     {
