@@ -171,7 +171,7 @@
     heldPrefix: line_brute
   - type: WoundTreater
     wound: Brute
-    treats: true
+    treats: false
     group: Brute
     consumable: false
     scalingDoAfter: 0.25

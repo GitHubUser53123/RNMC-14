@@ -1022,16 +1022,13 @@ public sealed class HealthScannerBui : BoundUserInterface
         }
 
         //Surgery related
-        if (uiState.Advice.ShowLarvaBursted)
-        {
-            AddAdviceCandidate(recommendations, 90, Loc.GetString("rmc-health-analyzer-advice-larva-bursted"));
-        }
-        else if (uiState.Advice.ShowLarvaSurgery)
+        if (_entities.TryGetComponent(target, out HolocardStateComponent? holocardComponent) &&
+            holocardComponent.HolocardStatus == HolocardStatus.Xeno)
         {
             string larvaSurgery = Loc.GetString("rmc-health-analyzer-advice-larva-surgery");
             if (!_skills.HasAllSkills(viewer, LarvaSurgerySkill))
                 larvaSurgery = $"[color=#858585]{larvaSurgery}[/color]";
-            AddAdviceCandidate(recommendations, 88, larvaSurgery);
+            AddAdvice(Loc.GetString("rmc-health-analyzer-advice-larva-surgery"), window);
         }
 
         //TODO RMC14 more surgery advice

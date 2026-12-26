@@ -7,8 +7,6 @@
     skill: 1
     tool:
     - type: CMScalpel
-    remove:
-    - type: CMUEschar
   - type: CMUEscharSurgeryCondition
   - type: CMUSurgeryStepDebrideEscharEffect
   - type: Sprite

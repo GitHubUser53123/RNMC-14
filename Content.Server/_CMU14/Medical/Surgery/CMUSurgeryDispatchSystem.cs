@@ -299,15 +299,7 @@ public sealed class CMUSurgeryDispatchSystem : EntitySystem
                 var displayName = SharedCMUSurgeryFlowSystem.FormatPartName(slot.Type, symmetry);
                 var conditionSummary = Loc.GetString("cmu-medical-surgery-condition-missing");
                 var eligible = BuildEligibleSurgeries(patient, slot.Type, symmetry, surgeon, null);
-                // Reattach pins lockComp.Part to the patient body but stores
-                // the targeted slot in (TargetPartType, TargetSymmetry) — so
-                // only the matching synthesized slot is "in flight here";
-                // the other missing slot (if any) is locked.
-                var isInFlightHere = lockComp is not null
-                    && SharedCMUSurgeryFlowSystem.IsReattachSurgeryId(lockComp.LeafSurgeryId)
-                    && lockComp.TargetPartType == slot.Type
-                    && lockComp.TargetSymmetry == symmetry;
-                var lockedByOtherPart = lockComp is not null && !isInFlightHere;
+                var lockedByOtherPart = lockComp is not null;
 
                 parts.Add(new CMUSurgeryPartEntry(
                     patientNetEntity,
@@ -315,7 +307,7 @@ public sealed class CMUSurgeryDispatchSystem : EntitySystem
                     symmetry,
                     displayName,
                     conditionSummary,
-                    isInFlightHere,
+                    false,
                     lockedByOtherPart,
                     eligible));
             }
@@ -398,29 +390,8 @@ public sealed class CMUSurgeryDispatchSystem : EntitySystem
 
             if (lockComp is not null)
             {
-                // Reattach uses patient body as anchor — match by stored
-                // target slot type/symmetry instead of part-equality so the
-                // synthesized missing-slot entry surfaces the in-flight
-                // reattach's next step.
-                if (SharedCMUSurgeryFlowSystem.IsReattachSurgeryId(metadata.Surgery))
-                {
-                    if (lockComp.TargetPartType != partType || lockComp.TargetSymmetry != symmetry)
-                        continue;
-                }
-                else if (lockComp.Part != targetPart)
-                {
+                if (lockComp.Part != targetPart || lockComp.LeafSurgeryId != metadata.Surgery)
                     continue;
-                }
-
-                if (lockComp.AwaitingClosureChoice)
-                {
-                    if (!IsOrganRepairChoiceCategory(metadata.Category))
-                        continue;
-                }
-                else if (lockComp.LeafSurgeryId != metadata.Surgery)
-                {
-                    continue;
-                }
             }
 
             if (!IsNeededSurgeryForPart(patient, targetPart, surgeryProto.ID, metadata.Category, partType))
@@ -511,14 +482,8 @@ public sealed class CMUSurgeryDispatchSystem : EntitySystem
 
     private bool IsSurgeryEligible(EntityUid patient, EntityUid? targetPart, EntityPrototype surgeryProto, BodyPartType partType, EntityUid surgeon)
     {
-        var patientIsSynth = HasComp<SynthComponent>(patient);
-        var surgeryIsSynth = surgeryProto.HasComponent<RMCSynthSurgeryComponent>();
-
-        // Hide synth-marked surgeries on non-synth bodies. Synth bodies still
-        // see human surgeries — the per-surgery condition events (eschar,
-        // fracture, larva, etc.) are the source of truth for what's actually
-        // applicable, not a blanket body-type gate.
-        if (!patientIsSynth && surgeryIsSynth)
+        // Synth-only / non-synth-only filter: a marked surgery is shown only on synth bodies, and vice versa.
+        if (HasComp<SynthComponent>(patient) != surgeryProto.HasComponent<RMCSynthSurgeryComponent>())
             return false;
 
         // Reattach surfaces ONLY on the synthesized missing-slot entries
