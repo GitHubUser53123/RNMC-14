@@ -22,6 +22,16 @@ public sealed class CMUMedicalExamineSystem : EntitySystem
     private const string UntreatedWoundColor = "#ff4d4d";
     private const string TreatedWoundColor = "#7bd88f";
     private const string FractureColor = "#dca94c";
+    private const string SeveredColor = "#ff4d4d";
+    private const string DetailedPartColor = "#9fc7ff";
+    private const string DetailedWoundColor = "#ffb86c";
+    private const string DetailedBurnColor = "#ff704d";
+    private const string DetailedBleedColor = "#ff5f5f";
+    private const string DetailedUntreatedColor = "#ffd166";
+    private const string DetailedAdequateColor = "#f0c85a";
+    private const string DetailedOptimalColor = "#7bd88f";
+    private const string DetailedCleanupColor = "#d987ff";
+    private const string DetailedHintColor = "#83c9ff";
 
     public override void Initialize()
     {
@@ -111,6 +121,137 @@ public sealed class CMUMedicalExamineSystem : EntitySystem
 
     private static string DescribeWound(Wound wound, WoundSize size, TimeSpan now)
     {
+        var partSummaries = new List<BodyPartExamineSummary>();
+
+        foreach (var (partUid, part) in _body.GetBodyChildren(body))
+        {
+            var sections = new List<string>();
+
+            if (TryComp<BodyPartWoundComponent>(partUid, out var wounds))
+            {
+                for (var i = 0; i < wounds.Wounds.Count; i++)
+                {
+                    sections.Add(DescribeDetailedWound(wounds, i));
+                }
+
+                if (wounds.ExternalBleeding != ExternalBleedTier.None)
+                    sections.Add(Color($"external bleeding: {DescribeBleedTier(wounds.ExternalBleeding)}", DetailedBleedColor));
+            }
+
+            if (HasComp<CMUEscharComponent>(partUid))
+                sections.Add(Color("burn eschar: charred tissue", DetailedBurnColor));
+
+            if (sections.Count == 0)
+                continue;
+
+            partSummaries.Add(new BodyPartExamineSummary(
+                BodyPartSortOrder(part.PartType, part.Symmetry),
+                PartHeader(part.PartType, part.Symmetry),
+                ToDetailedLines(sections)));
+        }
+
+        foreach (var (type, symmetry) in GetMissingPartSlots(body))
+        {
+            partSummaries.Add(new BodyPartExamineSummary(
+                BodyPartSortOrder(type, symmetry),
+                PartHeader(type, symmetry),
+                Color("severed", SeveredColor)));
+        }
+
+        if (partSummaries.Count == 0)
+            return Loc.GetString("cmu-medical-detailed-examine-none");
+
+        partSummaries.Sort((a, b) => a.Order.CompareTo(b.Order));
+
+        var lines = new List<string>(partSummaries.Count);
+        foreach (var summary in partSummaries)
+        {
+            lines.Add($"{summary.Part}:\n  {summary.Conditions}");
+        }
+
+        return string.Join('\n', lines);
+    }
+
+    private List<(BodyPartType Type, BodyPartSymmetry Symmetry)> GetMissingPartSlots(EntityUid body)
+    {
+        var missing = new List<(BodyPartType Type, BodyPartSymmetry Symmetry)>();
+        if (!TryComp<BodyComponent>(body, out var bodyComp))
+            return missing;
+
+        if (_body.GetRootPartOrNull(body, bodyComp) is not { } root)
+            return missing;
+
+        AddMissingChildSlots(root.Entity, root.BodyPart, missing);
+
+        foreach (var (partUid, part) in _body.GetBodyChildren(body, bodyComp))
+        {
+            if (partUid == root.Entity)
+                continue;
+
+            AddMissingChildSlots(partUid, part, missing);
+        }
+
+        return missing;
+    }
+
+    private void AddMissingChildSlots(
+        EntityUid parent,
+        BodyPartComponent parentPart,
+        List<(BodyPartType Type, BodyPartSymmetry Symmetry)> missing)
+    {
+        foreach (var (slotId, slot) in parentPart.Children)
+        {
+            if (!IsReportableMissingPart(slot.Type))
+                continue;
+
+            var containerId = SharedBodySystem.GetPartSlotContainerId(slotId);
+            if (_containers.TryGetContainer(parent, containerId, out var container) &&
+                container.ContainedEntities.Count > 0)
+            {
+                continue;
+            }
+
+            if (TryGetPartSymmetry(slotId, parentPart.Symmetry, out var symmetry))
+                missing.Add((slot.Type, symmetry));
+        }
+    }
+
+    private static bool IsReportableMissingPart(BodyPartType type)
+    {
+        return type is BodyPartType.Arm
+            or BodyPartType.Hand
+            or BodyPartType.Leg
+            or BodyPartType.Foot;
+    }
+
+    private static bool TryGetPartSymmetry(string slotId, BodyPartSymmetry parentSymmetry, out BodyPartSymmetry symmetry)
+    {
+        if (slotId.Contains("left", StringComparison.OrdinalIgnoreCase))
+        {
+            symmetry = BodyPartSymmetry.Left;
+            return true;
+        }
+
+        if (slotId.Contains("right", StringComparison.OrdinalIgnoreCase))
+        {
+            symmetry = BodyPartSymmetry.Right;
+            return true;
+        }
+
+        if (parentSymmetry is BodyPartSymmetry.Left or BodyPartSymmetry.Right)
+        {
+            symmetry = parentSymmetry;
+            return true;
+        }
+
+        symmetry = BodyPartSymmetry.None;
+        return false;
+    }
+
+    private static string DescribeVisibleWound(BodyPartWoundComponent wounds, int index)
+    {
+        var wound = wounds.Wounds[index];
+        var size = index < wounds.Sizes.Count ? wounds.Sizes[index] : WoundSize.Deep;
         var sizeText = size switch
         {
             WoundSize.Small => "small",
