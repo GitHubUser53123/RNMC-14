@@ -88,3 +88,42 @@
 - type: playTimeTracker
   id: RMCJobSynthetic
   isHumanoid: true
+
+- type: entity
+  id: RMCSynthAddComponents
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: NightVision
+    innate: true
+    state: half
+    onlyHalf: true
+    alert: SynthNightVision
+  - type: EyeProtection
+  - type: Insulated
+  - type: RMCLeapProtection
+    inherentStunDuration: 3
+  - type: ZombieImmune
+  - type: ParalyzeImmuneFrom
+    whitelist:
+      tags:
+      - RMCSynthGrabbable
+
+- type: entity
+  id: RMCSynthRemoveComponents
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Infectable
+  - type: Hunger
+  - type: Thirst
+  - type: Perishable
+  - type: ThermalRegulator
+  - type: Temperature
+  - type: Stamina
+  - type: DamageForceSay
+  - type: Dna
+  - type: InjectableSolution
+  - type: IVDripTarget
+  - type: Woundable
+  - type: Wounded
+  - type: RMCSuicide
+    damage: { }
