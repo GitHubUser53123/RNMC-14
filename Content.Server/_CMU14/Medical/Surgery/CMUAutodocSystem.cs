@@ -57,7 +57,7 @@ public sealed class CMUAutodocSystem : EntitySystem
     private static readonly EntProtoId<SkillDefinitionComponent> SurgerySkill = "RMCSkillSurgery";
     private const string AutodocWoundRepairId = "CMUAutodocRepairWounds";
     private const string AutodocWoundRepairCategory = "wound_repair";
-    private const float DefaultProcedureSeconds = 45f;
+    private const float DefaultProcedureSeconds = 180f;
     private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
     private static readonly ProtoId<DamageGroupPrototype> BurnGroup = "Burn";
 
@@ -652,23 +652,23 @@ public sealed class CMUAutodocSystem : EntitySystem
     private static float GetProcedureDurationSeconds(CMUSurgeryEntry surgery)
     {
         if (surgery.SurgeryId == AutodocWoundRepairId)
-            return 30f;
+            return 120f;
 
         if (surgery.SurgeryId.Contains("Comminuted", StringComparison.OrdinalIgnoreCase))
-            return 60f;
+            return 240f;
 
         if (surgery.SurgeryId.Contains("Compound", StringComparison.OrdinalIgnoreCase))
-            return 50f;
+            return 180f;
 
         if (surgery.SurgeryId.Contains("Simple", StringComparison.OrdinalIgnoreCase))
-            return 35f;
+            return 120f;
 
         return surgery.Category switch
         {
-            "fracture" => 45f,
-            "bleed" => 35f,
-            "suture" => 55f,
-            "head_organ" => 60f,
+            "fracture" => 180f,
+            "bleed" => 180f,
+            "suture" => 240f,
+            "head_organ" => 240f,
             _ => DefaultProcedureSeconds,
         };
     }
