@@ -49,10 +49,12 @@
 - type: entity
   parent: CMSurgeryStepBase
   id: RMCSynthSurgeryStepReattachLimb
-  name: Reattach synth limb
+  name: Splice limb wiring
   components:
   - type: CMSurgeryStep
-    skill: 2
+    skill: 3
+    tool:
+    - type: RMCCableCoil
     add:
     - type: CMUReattachComplete
   - type: CMUSurgeryStepReattachLimbEffect
@@ -83,16 +85,3 @@
   displayName: Reattach Synth Limb
   validParts: [Arm, Leg]
   category: reattach
-  steps:
-  - stepId: RMCSynthSurgeryStepCutChassis
-    label: Cut Chassis Open
-    toolCategory: blowtorch
-  - stepId: RMCSynthSurgeryStepStripWires
-    label: Strip Damaged Wiring
-    toolCategory: cable_coil
-  - stepId: RMCSynthSurgeryStepReattachLimb
-    label: Reattach Synth Limb
-    toolCategory: severed_limb
-  - stepId: RMCSynthSurgeryStepWeldChassis
-    label: Weld Chassis Shut
-    toolCategory: blowtorch
