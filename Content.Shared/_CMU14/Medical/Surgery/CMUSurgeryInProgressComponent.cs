@@ -9,7 +9,7 @@ namespace Content.Shared._CMU14.Medical.Surgery;
 ///     on.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
-[Access(typeof(SharedCMUSurgeryFlowSystem))]
+[Access(typeof(SharedCMUSurgeryV2System))]
 public sealed partial class CMUSurgeryInProgressComponent : Component
 {
     [DataField, AutoNetworkedField]
