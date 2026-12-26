@@ -807,6 +807,128 @@ public abstract class SharedCMUSurgeryFlowSystem : EntitySystem
         return true;
     }
 
+    protected bool TryResolveNextStepAfterCompletedStep(
+        EntityUid patient,
+        EntityUid targetPart,
+        string leafSurgeryId,
+        string completedSurgeryId,
+        int completedStepIndex,
+        out CMUResolvedStep resolved)
+    {
+        if (completedSurgeryId != leafSurgeryId)
+            return TryResolveNextStep(patient, targetPart, leafSurgeryId, out resolved);
+
+        if (ShouldInjectSurgicalTraits(leafSurgeryId, leafSurgeryId)
+            && TryResolveSurgicalTraitCleanupStep(targetPart, out resolved))
+        {
+            return true;
+        }
+
+        return TryResolveIncompleteStepFromIndex(
+            patient,
+            targetPart,
+            leafSurgeryId,
+            completedStepIndex + 1,
+            out resolved);
+    }
+
+    private bool TryResolveIncompleteStepFromIndex(
+        EntityUid patient,
+        EntityUid targetPart,
+        string surgeryId,
+        int startIndex,
+        out CMUResolvedStep resolved)
+    {
+        resolved = default!;
+        if (RmcSurgery.GetSingleton(surgeryId) is not { } surgeryEnt)
+            return false;
+        if (!TryComp<CMSurgeryComponent>(surgeryEnt, out var surgeryComp))
+            return false;
+
+        for (var i = Math.Max(0, startIndex); i < surgeryComp.Steps.Count; i++)
+        {
+            var stepId = surgeryComp.Steps[i];
+            if (RmcSurgery.IsStepComplete(patient, targetPart, stepId))
+                continue;
+
+            return TryResolveStepAt(surgeryId, i, out resolved, targetPart);
+        }
+
+        return false;
+    }
+
+    private bool TryResolveSurgicalTraitCleanupStep(EntityUid targetPart, out CMUResolvedStep resolved)
+    {
+        foreach (var trait in SurgicalTraits.EnumerateOrderedTraits(targetPart))
+        {
+            var surgeryId = TraitCleanupSurgeryId(trait);
+            if (surgeryId is null)
+                continue;
+            if (!TryResolveGatedStep(surgeryId, 0, targetPart, out resolved))
+                continue;
+
+            return true;
+        }
+
+        resolved = default!;
+        return false;
+    }
+
+    private static string? TraitCleanupSurgeryId(CMUSurgicalTrait trait)
+    {
+        return trait switch
+        {
+            CMUSurgicalTrait.VascularTear => TieVascularTearSurgery,
+            CMUSurgicalTrait.EmbeddedForeignBody => ExtractForeignBodySurgery,
+            CMUSurgicalTrait.CompartmentPressure => RelieveCompartmentPressureSurgery,
+            CMUSurgicalTrait.ContaminatedWound => DebrideContaminatedWoundSurgery,
+            CMUSurgicalTrait.BoneSplintered => RemoveBoneFragmentsSurgery,
+            CMUSurgicalTrait.OrganAdhesion => FreeOrganAdhesionsSurgery,
+            CMUSurgicalTrait.OrganHemorrhage => PackOrganBleedSurgery,
+            _ => null,
+        };
+    }
+
+    private static bool ShouldInjectSurgicalTraits(string leafSurgeryId, string resolvedSurgeryId)
+    {
+        if (resolvedSurgeryId != leafSurgeryId)
+            return false;
+
+        return IsFractureSurgeryId(leafSurgeryId)
+            || IsOrganRepairSurgeryId(leafSurgeryId)
+            || IsCloseUpSurgeryId(leafSurgeryId);
+    }
+
+    public static bool IsFractureSurgeryId(string surgeryId)
+    {
+        return surgeryId is "CMUSurgerySetSimpleFracture"
+            or "CMUSurgerySetSimpleFractureCavity"
+            or "CMUSurgerySetCompoundFracture"
+            or "CMUSurgerySetCompoundFractureCavity"
+            or "CMUSurgerySetComminutedFracture"
+            or "CMUSurgerySetComminutedFractureCavity";
+    }
+
+    public static bool IsCloseUpSurgeryId(string surgeryId)
+    {
+        return surgeryId is "CMUSurgeryCloseIncision"
+            or "CMUSurgeryCloseBoneCavity"
+            or "CMSurgeryCloseIncision"
+            or "CMSurgeryCloseRibcage";
+    }
+
+    public static bool IsOrganRepairSurgeryId(string surgeryId)
+    {
+        return surgeryId is "CMUSurgeryRepairLiver"
+            or "CMUSurgeryRepairLungs"
+            or "CMUSurgeryRepairKidneys"
+            or "CMUSurgeryRepairHeart"
+            or "CMUSurgeryRepairStomach"
+            or "CMUSurgeryRepairBrain"
+            or "CMUSurgeryRepairEyes"
+            or "CMUSurgeryRepairEars";
+    }
+
     private bool TryResolveReattachNextStep(EntityUid patient, EntityUid targetPart, string surgeryId, out CMUResolvedStep resolved)
     {
         resolved = default!;

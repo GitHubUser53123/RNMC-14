@@ -261,12 +261,82 @@ public sealed class CMUSurgeryFlowSystem : SharedCMUSurgeryFlowSystem
 
         if (TryResolveNextStep(patient, stepPart, leafId, out var next))
         {
-            armed.SurgeryId = next.ResolvedSurgeryId;
-            armed.StepIndex = next.StepIndex;
-            armed.RequiredToolCategory = next.ToolCategory;
-            armed.StepLabel = next.StepLabel;
-            armed.ArmedAt = Timing.CurTime;
-            Dirty(patient, armed);
+            return reattachAnchor;
+        }
+
+        return TryFindClickedPart(patient, null, armed.TargetPartType, armed.TargetSymmetry, out var foundPart)
+            ? foundPart
+            : patient;
+    }
+
+    private bool TryRearmInjectedStep(
+        EntityUid patient,
+        CMUSurgeryArmedStepComponent armed,
+        EntityUid stepPart,
+        string leafId)
+    {
+        if (!TryResolveNextStep(patient, stepPart, leafId, out var resolved))
+            return false;
+        if (ArmedMatchesResolvedStep(armed, resolved))
+            return false;
+
+        ApplyResolvedStep(patient, armed, resolved);
+        _dispatch.RefreshUiForPatient(patient);
+        return true;
+    }
+
+    private void RearmAfterFailedStep(
+        EntityUid patient,
+        CMUSurgeryArmedStepComponent armed,
+        EntityUid surgeon,
+        EntityUid stepPart,
+        string leafId)
+    {
+        if (TryResolveNextStep(patient, stepPart, leafId, out var resolved))
+        {
+            ApplyResolvedStep(patient, armed, resolved);
+            return;
+        }
+
+        var completeEv = new CMSurgeryCompleteEvent(patient, surgeon, leafId);
+        MarkFracturePostOpIfNeeded(patient, stepPart, surgeon, leafId);
+        RaiseLocalEvent(patient, ref completeEv);
+        RemComp<CMUSurgeryArmedStepComponent>(patient);
+        ClearSurgeryInFlight(patient);
+    }
+
+    private bool TryArmResolvedContinuationOrAwaitClosure(
+        EntityUid patient,
+        CMUSurgeryArmedStepComponent armed,
+        EntityUid surgeon,
+        EntityUid stepPart,
+        string leafId)
+    {
+        if (!TryResolveNextStepAfterCompletedStep(
+                patient,
+                stepPart,
+                leafId,
+                armed.SurgeryId,
+                armed.StepIndex,
+                out var next))
+        {
+            return false;
+        }
+
+        if (!SharedCMUSurgeryFlowSystem.IsCloseUpSurgeryId(leafId)
+            && IsClosureStep(next.ResolvedSurgeryId, next.StepIndex))
+        {
+            MarkFracturePostOpIfNeeded(patient, stepPart, surgeon, leafId);
+            var completeEvFunctional = new CMSurgeryCompleteEvent(patient, surgeon, leafId);
+            RaiseLocalEvent(patient, ref completeEvFunctional);
+
+            RemComp<CMUSurgeryArmedStepComponent>(patient);
+            SetAwaitingClosureChoice(patient, stepPart);
+            Popup.PopupEntity(
+                Loc.GetString("cmu-medical-surgery-choose-repair-or-close"),
+                patient,
+                surgeon,
+                PopupType.Medium);
             _dispatch.RefreshUiForPatient(patient);
             return;
         }
