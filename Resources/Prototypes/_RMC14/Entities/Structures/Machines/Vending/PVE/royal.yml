@@ -451,10 +451,8 @@
         amount: 15
       - id: CMBurnKit10
         amount: 15
-      - id: CMUSplintItem
-        amount: 15
-      - id: CMUSplintItem
-        amount: 15
+      #- id: RMCSplints10 # TODO RMC14 implement newmed
+      #  amount: 15
       - id: CMEmergencyAutoInjector
         name: emergency autoinjector
         amount: 15
@@ -464,8 +462,8 @@
         amount: 15
       - id: CMTricordrazineAutoInjector
         amount: 15
-      - id: AU14TramadolAutoInjector
-        amount: 15
+      #- id: RMCTramadolAutoInjector # TODO RMC14 implement newmed
+      #  amount: 15
     - name: Flare and Light
       entries:
       - id: RMCFlashlight

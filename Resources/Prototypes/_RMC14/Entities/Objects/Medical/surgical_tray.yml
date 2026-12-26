@@ -50,8 +50,6 @@
     - id: CMCautery
     - id: CMCircularSaw
     - id: CMSurgicalDrill
-    - id: CMUBoneGraftItem
-    - id: CMUOrganClampItem
     - id: CMBoneGel
     - id: CMBonesetter
 #   - FixOVein
