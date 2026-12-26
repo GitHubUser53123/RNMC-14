@@ -6,14 +6,6 @@
   name: Urist C.M. McHands
   suffix: RMC14
   components:
-  - type: Butcherable
-    butcheringType: Knife
-    waitForRot: true
-    spawned:
-    - id: FoodMeatHuman
-      amount: 6
-  - type: Fingerprint
-  - type: FootPrints
   - type: Fixtures
     fixtures:
       fix1:
