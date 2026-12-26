@@ -78,8 +78,7 @@ public sealed class CMUWoundsSystem : SharedCMUWoundsSystem
         EntityUid user,
         EntityUid tool,
         ProtoId<DamageGroupPrototype> group,
-        FixedPoint2 damage,
-        EntityUid? origin = null)
+        FixedPoint2 damage)
     {
         if (damage == FixedPoint2.Zero)
             return false;
@@ -96,7 +95,7 @@ public sealed class CMUWoundsSystem : SharedCMUWoundsSystem
             ignoreResistances: true,
             interruptsDoAfters: false,
             damageable: damageable,
-            origin: origin ?? user,
+            origin: user,
             tool: tool) is not null;
     }
 }

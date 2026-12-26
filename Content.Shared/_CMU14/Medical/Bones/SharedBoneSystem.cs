@@ -69,7 +69,7 @@ public abstract class SharedBoneSystem : EntitySystem
         if (!PartBelongsToSynth(ent.Owner))
             return;
 
-        args.Cancelled = true;
+        args.Cancel();
         ClearSynthFracture(ent.Owner);
     }
 
@@ -113,7 +113,7 @@ public abstract class SharedBoneSystem : EntitySystem
             return;
 
         var attempt = new BoneFractureAttemptEvent(ent.Owner, newSeverity);
-        RaiseLocalEvent(ent, ref attempt);
+        RaiseLocalEvent(ent, attempt);
         if (attempt.Cancelled)
             return;
 

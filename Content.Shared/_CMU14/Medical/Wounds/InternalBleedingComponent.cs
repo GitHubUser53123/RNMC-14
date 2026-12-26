@@ -26,5 +26,16 @@ public sealed partial class InternalBleedingComponent : Component
     public TimeSpan NextBleedTick;
 }
 
-[ByRefEvent]
-public readonly record struct InternalBleedingChangedEvent(EntityUid Body, EntityUid Part, bool Removed);
+public sealed class InternalBleedingChangedEvent : EntityEventArgs
+{
+    public InternalBleedingChangedEvent(EntityUid body, EntityUid part, bool removed)
+    {
+        Body = body;
+        Part = part;
+        Removed = removed;
+    }
+
+    public EntityUid Body { get; }
+    public EntityUid Part { get; }
+    public bool Removed { get; }
+}

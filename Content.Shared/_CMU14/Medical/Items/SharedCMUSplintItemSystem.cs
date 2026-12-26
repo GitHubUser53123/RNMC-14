@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Shared._CMU14.Medical;
 using Content.Shared._CMU14.Medical.Bones;
 using Content.Shared._CMU14.Medical.Bones.Events;
@@ -134,8 +135,7 @@ public abstract class SharedCMUSplintItemSystem : EntitySystem
         splinted.BreakOnDamage = ent.Comp.BreakOnDamage;
         splinted.BreakDamageThreshold = ent.Comp.BreakDamageThreshold;
         Dirty(part, splinted);
-        var ev = new CMUSplintChangedEvent(part, false);
-        RaiseLocalEvent(ref ev);
+        RaiseLocalEvent(new CMUSplintChangedEvent(part, false));
 
         if (ent.Comp.ApplySound is not null)
             Audio.PlayPredicted(ent.Comp.ApplySound, part, null);
@@ -209,8 +209,7 @@ public abstract class SharedCMUSplintItemSystem : EntitySystem
         if ((byte)ent.Comp.MaxSuppressed > (byte)cast.MaxSuppressed)
             cast.MaxSuppressed = ent.Comp.MaxSuppressed;
         Dirty(part, cast);
-        var ev = new CMUCastChangedEvent(part, false);
-        RaiseLocalEvent(ref ev);
+        RaiseLocalEvent(new CMUCastChangedEvent(part, false));
         if (HasComp<CMUSplintedComponent>(part))
             RemComp<CMUSplintedComponent>(part);
 
@@ -288,8 +287,7 @@ public abstract class SharedCMUSplintItemSystem : EntitySystem
             return;
 
         RemComp<CMUCastComponent>(part);
-        var ev = new CMUCastChangedEvent(part, true);
-        RaiseLocalEvent(ref ev);
+        RaiseLocalEvent(new CMUCastChangedEvent(part, true));
         Popup.PopupPredicted(Loc.GetString("cmu-medical-cast-removed"), patient.Owner, args.User);
     }
 
@@ -434,8 +432,7 @@ public abstract class SharedCMUSplintItemSystem : EntitySystem
         RemComp<CMUCastComponent>(ent.Owner);
         if (HasComp<CMUPostOpBoneSetComponent>(ent.Owner))
             RemComp<CMUPostOpBoneSetComponent>(ent.Owner);
-        var ev = new CMUCastChangedEvent(ent.Owner, true);
-        RaiseLocalEvent(ref ev);
+        RaiseLocalEvent(new CMUCastChangedEvent(ent.Owner, true));
     }
 
     public override void Update(float frameTime)
@@ -481,8 +478,7 @@ public abstract class SharedCMUSplintItemSystem : EntitySystem
             cast.ReadyToRemove = true;
             cast.NextRemovePrompt = now;
             Dirty(partUid, cast);
-            var ev = new CMUCastChangedEvent(partUid, false);
-            RaiseLocalEvent(ref ev);
+            RaiseLocalEvent(new CMUCastChangedEvent(partUid, false));
         }
 
         var postOpQuery = EntityQueryEnumerator<CMUPostOpBoneSetComponent, BodyPartComponent>();

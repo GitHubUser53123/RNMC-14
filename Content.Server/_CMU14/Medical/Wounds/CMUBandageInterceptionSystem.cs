@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Content.Server._CMU14.Medical.Wounds;
 using Content.Shared._CMU14.Medical;
 using Content.Shared._CMU14.Medical.BodyPart;
@@ -75,8 +76,7 @@ public sealed class CMUBandageInterceptionSystem : EntitySystem
         if (ShouldYieldToArmedSurgeryTool(args.User, patient, used))
             return;
 
-        var woundTarget = PickBandageTarget(args.User, patient, treater.Wound);
-        if (woundTarget is not { } targetPart)
+        if (PickBandageTarget(args.User, patient) is not { } targetPart)
         {
             if (PickDamageOnlyTarget(args.User, patient, treater) is not { } damageTarget)
             {
@@ -86,14 +86,6 @@ public sealed class CMUBandageInterceptionSystem : EntitySystem
             }
 
             targetPart = damageTarget;
-        }
-
-        if (woundTarget != null
-            && treater.InstantWoundTreatment
-            && TryApplyInstantWoundTreatment(args.User, patient, targetPart, used, treater))
-        {
-            args.Handled = true;
-            return;
         }
 
         var delay = ResolveBandageDelay(args.User, patient, targetPart, used, treater, out var fumblingDelay);
@@ -128,34 +120,28 @@ public sealed class CMUBandageInterceptionSystem : EntitySystem
         args.Handled = true;
     }
 
-    private EntityUid? PickBandageTarget(EntityUid medic, EntityUid patient, WoundType woundType)
+    private EntityUid? PickBandageTarget(EntityUid medic, EntityUid patient)
     {
         var aimed = _zoneTargeting.TryGetFreshSelection(medic);
 
-        if (aimed is { } zone && PartForZone(patient, zone) is { } aimedPart && PartHasUntreatedWound(aimedPart, woundType))
+        if (aimed is { } zone && PartForZone(patient, zone) is { } aimedPart && PartHasUntreatedWound(aimedPart))
             return aimedPart;
 
         foreach (var fallbackZone in BandageFallbackOrder)
         {
-            if (PartForZone(patient, fallbackZone) is { } fallback && PartHasUntreatedWound(fallback, woundType))
+            if (PartForZone(patient, fallbackZone) is { } fallback && PartHasUntreatedWound(fallback))
                 return fallback;
         }
         return null;
     }
 
-    private bool PartHasUntreatedWound(EntityUid part, WoundType woundType)
+    private bool PartHasUntreatedWound(EntityUid part)
     {
         if (HasComp<CMUEscharComponent>(part))
             return false;
         if (!TryComp<BodyPartWoundComponent>(part, out var pw))
             return false;
-        foreach (var wound in pw.Wounds)
-        {
-            if (!wound.Treated && wound.Type == woundType)
-                return true;
-        }
-
-        return false;
+        return pw.Wounds.Any(w => !w.Treated);
     }
 
     private bool ShouldYieldToArmedSurgeryTool(EntityUid medic, EntityUid patient, EntityUid used)
@@ -298,20 +284,15 @@ public sealed class CMUBandageInterceptionSystem : EntitySystem
         }
 
         var part = GetEntity(args.Part);
-        if (!TryComp<WoundTreaterComponent>(treaterUid, out var treater))
-        {
-            RemComp<CMUBandagePendingComponent>(ent);
-            return;
-        }
-
         var treated = false;
         var damageOnly = false;
         if (HasComp<BodyPartComponent>(part))
-            treated = _wounds.TryTreatWound(part, treater.Wound, out _);
+            treated = _wounds.TryTreatWound(part, out _);
 
-        if (!treated)
+        if (!treated || !TryComp<WoundTreaterComponent>(treaterUid, out var treater))
         {
-            if (!HasTreatableDamage(medic, patient, treater))
+            if (!TryComp<WoundTreaterComponent>(treaterUid, out treater)
+                || !HasTreatableDamage(medic, patient, treater))
             {
                 RemComp<CMUBandagePendingComponent>(ent);
                 return;
@@ -322,7 +303,7 @@ public sealed class CMUBandageInterceptionSystem : EntitySystem
         }
 
         var treaterDamage = ResolveTreaterDamage(medic, treater);
-        var appliedTreaterDamage = _wounds.TryApplyTreaterDamage(patient, medic, treaterUid, treater.Group, treaterDamage, part);
+        var appliedTreaterDamage = _wounds.TryApplyTreaterDamage(patient, medic, treaterUid, treater.Group, treaterDamage);
         if (damageOnly && !appliedTreaterDamage)
         {
             RemComp<CMUBandagePendingComponent>(ent);
@@ -363,57 +344,11 @@ public sealed class CMUBandageInterceptionSystem : EntitySystem
 
     private EntityUid? GetRepeatPart(EntityUid medic, EntityUid patient, EntityUid currentPart, WoundTreaterComponent treater)
     {
-        if (PartHasUntreatedWound(currentPart, treater.Wound))
+        if (PartHasUntreatedWound(currentPart))
             return currentPart;
 
-        return PickBandageTarget(medic, patient, treater.Wound)
+        return PickBandageTarget(medic, patient)
             ?? PickDamageOnlyTarget(medic, patient, treater);
-    }
-
-    private bool TryApplyInstantWoundTreatment(
-        EntityUid medic,
-        EntityUid patient,
-        EntityUid firstPart,
-        EntityUid treaterUid,
-        WoundTreaterComponent treater)
-    {
-        var maxWounds = Math.Max(1, treater.WoundsTreatedPerUse);
-        var treatedWounds = 0;
-        var part = firstPart;
-        while (treatedWounds < maxWounds)
-        {
-            if (!_wounds.TryTreatWounds(part, treater.Wound, maxWounds - treatedWounds, out var treatedOnPart))
-                break;
-
-            treatedWounds += treatedOnPart;
-            if (treatedWounds >= maxWounds)
-                break;
-
-            if (PickBandageTarget(medic, patient, treater.Wound) is not { } nextPart)
-                break;
-
-            part = nextPart;
-        }
-
-        if (treatedWounds <= 0)
-            return false;
-
-        var treaterDamage = ResolveTreaterDamage(medic, treater);
-        _wounds.TryApplyTreaterDamage(patient, medic, treaterUid, treater.Group, treaterDamage, firstPart);
-
-        _audio.PlayPvs(treater.TreatEndSound, medic);
-        ConsumeTreater(treaterUid, treater);
-
-        var userPopup = treater.UserFinishPopup ?? treater.UserPopup;
-        var targetPopup = treater.TargetFinishPopup ?? treater.TargetPopup;
-
-        if (userPopup != null)
-            _popup.PopupEntity(Loc.GetString(userPopup, ("target", patient)), patient, medic);
-
-        if (medic != patient && targetPopup != null)
-            _popup.PopupEntity(Loc.GetString(targetPopup, ("user", medic)), patient, patient);
-
-        return true;
     }
 
     private FixedPoint2 ResolveTreaterDamage(EntityUid user, WoundTreaterComponent treater)

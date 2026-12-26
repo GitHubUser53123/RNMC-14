@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Content.Shared._CMU14.Medical;
 using Content.Shared._CMU14.Medical.BodyPart;
 using Content.Shared._CMU14.Medical.BodyPart.Events;
@@ -120,7 +121,7 @@ public abstract class SharedPainShockSystem : EntitySystem
     private void OnFractureSeverityChanged(ref FractureSeverityChangedEvent args)
         => OnRecomputeTrigger(args.Body);
 
-    private void OnSplintChanged(ref CMUSplintChangedEvent args)
+    private void OnSplintChanged(CMUSplintChangedEvent args)
         => OnPartRecomputeTrigger(args.Part);
 
     private void OnCastStartup(Entity<CMUCastComponent> ent, ref ComponentStartup args)
@@ -147,7 +148,7 @@ public abstract class SharedPainShockSystem : EntitySystem
     private void OnWoundsRemove(Entity<BodyPartWoundComponent> ent, ref ComponentRemove args)
         => OnPartRecomputeTrigger(ent.Owner);
 
-    private void OnWoundTreated(ref WoundTreatedEvent args)
+    private void OnWoundTreated(WoundTreatedEvent args)
         => OnRecomputeTrigger(args.Body);
 
     private void OnEscharStartup(Entity<CMUEscharComponent> ent, ref ComponentStartup args)
@@ -156,7 +157,7 @@ public abstract class SharedPainShockSystem : EntitySystem
     private void OnEscharRemove(Entity<CMUEscharComponent> ent, ref ComponentRemove args)
         => OnPartRecomputeTrigger(ent.Owner);
 
-    private void OnInternalBleedChanged(ref InternalBleedingChangedEvent args)
+    private void OnInternalBleedChanged(InternalBleedingChangedEvent args)
         => OnRecomputeTrigger(args.Body);
 
     private void OnPartRecomputeTrigger(EntityUid part)
@@ -459,16 +460,21 @@ public abstract class SharedPainShockSystem : EntitySystem
         if (HasComp<SynthComponent>(body))
             return new PainSourceSnapshot(FixedPoint2.Zero, FixedPoint2.Zero);
 
-        var sourceCount = 0;
-        var highest = 0f;
-        var total = 0f;
+        var sources = new List<float>();
         var riseRate = 0f;
+
+        void AddSource(float target)
+        {
+            if (target <= 0f)
+                return;
+            sources.Add(target);
+            riseRate += target * PainRiseRatePerTarget;
+        }
 
         foreach (var (partUid, _) in Body.GetBodyChildren(body))
         {
             if (TryComp<FractureComponent>(partUid, out var frac))
-                AddPainSource(ref sourceCount, ref highest, ref total, ref riseRate,
-                    FracturePainTarget(Fracture.GetEffectiveSeverity((partUid, frac))));
+                AddSource(FracturePainTarget(Fracture.GetEffectiveSeverity((partUid, frac))));
 
             if (TryComp<BodyPartHealthComponent>(partUid, out var ph) &&
                 ph.Max > FixedPoint2.Zero)
@@ -477,9 +483,9 @@ public abstract class SharedPainShockSystem : EntitySystem
                 var max = ph.Max;
                 var fraction = current.Float() / max.Float();
                 if (fraction < 0.10f)
-                    AddPainSource(ref sourceCount, ref highest, ref total, ref riseRate, 30f);
+                    AddSource(30f);
                 else if (fraction < 0.25f)
-                    AddPainSource(ref sourceCount, ref highest, ref total, ref riseRate, 15f);
+                    AddSource(15f);
             }
 
             if (TryComp<BodyPartWoundComponent>(partUid, out var pw))
@@ -489,47 +495,39 @@ public abstract class SharedPainShockSystem : EntitySystem
                     if (pw.Wounds[i].Treated)
                         continue;
                     var size = i < pw.Sizes.Count ? pw.Sizes[i] : WoundSize.Deep;
-                    AddPainSource(ref sourceCount, ref highest, ref total, ref riseRate, WoundPainTarget(size));
+                    AddSource(WoundPainTarget(size));
                 }
             }
 
             if (HasComp<CMUEscharComponent>(partUid))
-                AddPainSource(ref sourceCount, ref highest, ref total, ref riseRate, 55f);
+                AddSource(55f);
 
             if (HasComp<InternalBleedingComponent>(partUid))
-                AddPainSource(ref sourceCount, ref highest, ref total, ref riseRate, 35f);
+                AddSource(35f);
         }
 
         foreach (var organ in Body.GetBodyOrgans(body))
         {
             if (!TryComp<OrganHealthComponent>(organ.Id, out var oh))
                 continue;
-            AddPainSource(ref sourceCount, ref highest, ref total, ref riseRate, OrganPainTarget(oh.Stage));
+            AddSource(OrganPainTarget(oh.Stage));
         }
 
-        if (sourceCount == 0)
+        if (sources.Count == 0)
             return new PainSourceSnapshot(FixedPoint2.Zero, FixedPoint2.Zero);
+
+        var highest = 0f;
+        var total = 0f;
+        foreach (var source in sources)
+        {
+            highest = MathF.Max(highest, source);
+            total += source;
+        }
 
         var target = MathF.Min(PainTargetCap, highest + SourceStackMultiplier * (total - highest));
         return new PainSourceSnapshot(
             (FixedPoint2)target,
             (FixedPoint2)MathF.Min(PainRiseRateCap, riseRate));
-    }
-
-    private static void AddPainSource(
-        ref int count,
-        ref float highest,
-        ref float total,
-        ref float riseRate,
-        float target)
-    {
-        if (target <= 0f)
-            return;
-
-        count++;
-        highest = MathF.Max(highest, target);
-        total += target;
-        riseRate += target * PainRiseRatePerTarget;
     }
 
     public FixedPoint2 ComputeAccumulationRate(EntityUid body)

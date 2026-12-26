@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Numerics;
-using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.CrashLand;
 using Content.Shared._RMC14.Marines;
 using Content.Shared._RMC14.Marines.Squads;
@@ -14,7 +13,6 @@ using Content.Shared.StatusIcon.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
-using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -24,11 +22,10 @@ namespace Content.Client._RMC14.Marines;
 
 public sealed class MarineOverlay : Overlay
 {
-    [Dependency] private IEntityManager _entity = default!;
-    [Dependency] private IPlayerManager _players = default!;
-    [Dependency] private IPrototypeManager _prototype = default!;
-    [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IConfigurationManager _configuration = default!;
+    [Dependency] private readonly IEntityManager _entity = default!;
+    [Dependency] private readonly IPlayerManager _players = default!;
+    [Dependency] private readonly IPrototypeManager _prototype = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
 
     private static readonly SpriteSpecifier.Rsi FireteamOneRsi = new(new ResPath("_RMC14/Interface/fireteam.rsi"), "hudsquad_ft1");
     private static readonly SpriteSpecifier.Rsi FireteamTwoRsi = new(new ResPath("_RMC14/Interface/fireteam.rsi"), "hudsquad_ft2");
@@ -43,10 +40,6 @@ public sealed class MarineOverlay : Overlay
     private readonly EntityLookupSystem _lookup;
 
     private readonly ShaderInstance _shader;
-    private readonly Texture _fireteamOneIcon;
-    private readonly Texture _fireteamTwoIcon;
-    private readonly Texture _fireteamThreeIcon;
-    private readonly Texture _fireteamLeaderIcon;
 
     private readonly EntityQuery<NpcFactionMemberComponent> _npcFactionMemberQuery;
     private readonly EntityQuery<FireteamLeaderComponent> _fireteamLeaderQuery;
@@ -55,12 +48,10 @@ public sealed class MarineOverlay : Overlay
     private readonly EntityQuery<ShowMarineIconsComponent> _marineIconsQuery;
     private readonly EntityQuery<ParaDroppingComponent> _paraDroppingQuery;
     private readonly EntityQuery<CrashLandingComponent> _crashLandingQuery;
-    private readonly Dictionary<EntityUid, CachedMarineIcon> _marineIconCache = new();
-    private readonly Dictionary<SpriteSpecifier, Texture> _textureCache = new();
+    private readonly Dictionary<EntityUid, (TimeSpan Expires, GetMarineIconEvent Icon)> _marineIconCache = new();
     private readonly HashSet<Entity<MarineComponent>> _marineCandidates = new();
 
     private static readonly TimeSpan MarineIconCacheLifetime = TimeSpan.FromSeconds(0.5);
-    private const int MaxCachedTextures = 128;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowFOV;
 
@@ -84,17 +75,10 @@ public sealed class MarineOverlay : Overlay
         _crashLandingQuery = _entity.GetEntityQuery<CrashLandingComponent>();
 
         _shader = _prototype.Index<ShaderPrototype>("shaded").Instance();
-        _fireteamOneIcon = GetTexture(FireteamOneRsi);
-        _fireteamTwoIcon = GetTexture(FireteamTwoRsi);
-        _fireteamThreeIcon = GetTexture(FireteamThreeRsi);
-        _fireteamLeaderIcon = GetTexture(FireteamLeaderRsi);
     }
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        if (!_configuration.GetCVar(RMCCVars.RMCMarineOverlayEnabled))
-            return;
-
         if (!_marineIconsQuery.TryComp(_players.LocalEntity, out var marineHudComp))
             return;
 
@@ -109,6 +93,11 @@ public sealed class MarineOverlay : Overlay
         var rotationMatrix = Matrix3Helpers.CreateRotation(-eyeRot);
 
         handle.UseShader(_shader);
+
+        var fireteamOneIcon = _sprite.Frame0(FireteamOneRsi);
+        var fireteamTwoIcon = _sprite.Frame0(FireteamTwoRsi);
+        var fireteamThreeIcon = _sprite.Frame0(FireteamThreeRsi);
+        var fireteamLeaderIcon = _sprite.Frame0(FireteamLeaderRsi);
 
         _marineCandidates.Clear();
         _lookup.GetEntitiesIntersecting(
@@ -167,7 +156,7 @@ public sealed class MarineOverlay : Overlay
 
             if (icon.Icon != null)
             {
-                var texture = GetTexture(icon.Icon);
+                var texture = _sprite.Frame0(icon.Icon);
                 var yOffset = 0.1f + (bounds.Height + sprite.Offset.Y) / 2f - (float)texture.Height / EyeManager.PixelsPerMeter;
                 var xOffset = 0.1f + (bounds.Width + sprite.Offset.X) / 2f - (float)texture.Width / EyeManager.PixelsPerMeter;
 
@@ -181,7 +170,7 @@ public sealed class MarineOverlay : Overlay
                 var position = new Vector2(xOffset, yOffset);
                 if (icon.Icon != null && icon.Background != null)
                 {
-                    var background = GetTexture(icon.Background);
+                    var background = _sprite.Frame0(icon.Background);
                     handle.DrawTexture(background, position, icon.BackgroundColor);
                 }
 
@@ -192,15 +181,15 @@ public sealed class MarineOverlay : Overlay
             {
                 var texture = member.Fireteam switch
                 {
-                    0 => _fireteamOneIcon,
-                    1 => _fireteamTwoIcon,
-                    2 => _fireteamThreeIcon,
+                    0 => fireteamOneIcon,
+                    1 => fireteamTwoIcon,
+                    2 => fireteamThreeIcon,
                     _ => null,
                 };
 
                 if (texture != null)
                 {
-                    var offset = -(float)_fireteamOneIcon.Height / 2 / EyeManager.PixelsPerMeter;
+                    var offset = -(float)fireteamOneIcon.Height / 2 / EyeManager.PixelsPerMeter;
                     var yOffset = 0.1f + (bounds.Height + sprite.Offset.Y + offset) / 2f - (float)texture.Height / EyeManager.PixelsPerMeter;
                     var xOffset = (bounds.Width + sprite.Offset.X) / 2f - (float)texture.Width / EyeManager.PixelsPerMeter;
                     var position = new Vector2(xOffset, yOffset);
@@ -210,8 +199,8 @@ public sealed class MarineOverlay : Overlay
 
             if (_fireteamLeaderQuery.HasComp(uid))
             {
-                var texture = _fireteamLeaderIcon;
-                var offset = -(float)_fireteamOneIcon.Height / 2 / EyeManager.PixelsPerMeter;
+                var texture = fireteamLeaderIcon;
+                var offset = -(float)fireteamOneIcon.Height / 2 / EyeManager.PixelsPerMeter;
                 var yOffset = 0.1f + (bounds.Height + sprite.Offset.Y + offset) / 2f - (float)texture.Height / EyeManager.PixelsPerMeter;
                 var xOffset = (bounds.Width + sprite.Offset.X) / 2f - (float)texture.Width / EyeManager.PixelsPerMeter;
                 var position = new Vector2(xOffset, yOffset);
@@ -223,94 +212,21 @@ public sealed class MarineOverlay : Overlay
         handle.UseShader(null);
     }
 
-    private Texture GetTexture(SpriteSpecifier specifier)
-    {
-        if (_textureCache.TryGetValue(specifier, out var texture))
-            return texture;
-
-        if (_textureCache.Count > MaxCachedTextures)
-            _textureCache.Clear();
-
-        texture = _sprite.Frame0(specifier);
-        _textureCache[specifier] = texture;
-        return texture;
-    }
-
-    private GetMarineIconEvent GetCachedMarineIcon(
-        EntityUid uid,
-        List<ProtoId<NpcFactionPrototype>>? visibleFactions,
-        bool isSpectator)
+    private GetMarineIconEvent GetCachedMarineIcon(EntityUid uid)
     {
         var now = _timing.CurTime;
-        if (_marineIconCache.TryGetValue(uid, out var cached)
-            && cached.Expires > now
-            && ReferenceEquals(cached.VisibleFactions, visibleFactions)
-            && cached.IsSpectator == isSpectator)
+        if (_marineIconCache.TryGetValue(uid, out var cached) &&
+            cached.Expires > now)
         {
             return cached.Icon;
         }
 
         var icon = _marine.GetMarineIcon(uid);
-        ApplyFactionIconOverride(uid, visibleFactions, isSpectator, ref icon);
+        _marineIconCache[uid] = (now + MarineIconCacheLifetime, icon);
 
-        if (cached is null)
-        {
-            if (_marineIconCache.Count > 512)
-                _marineIconCache.Clear();
-
-            cached = new CachedMarineIcon();
-            _marineIconCache[uid] = cached;
-        }
-
-        cached.Expires = now + MarineIconCacheLifetime;
-        cached.Icon = icon;
-        cached.VisibleFactions = visibleFactions;
-        cached.IsSpectator = isSpectator;
+        if (_marineIconCache.Count > 512)
+            _marineIconCache.Clear();
 
         return icon;
-    }
-
-    private void ApplyFactionIconOverride(
-        EntityUid uid,
-        List<ProtoId<NpcFactionPrototype>>? visibleFactions,
-        bool isSpectator,
-        ref GetMarineIconEvent icon)
-    {
-        if (visibleFactions == null || _npcFaction.IsMemberOfAny(uid, visibleFactions))
-            return;
-
-        var factionIcons = _marine.GetFactionIcons(uid);
-        if (factionIcons == null)
-            return;
-
-        if (!_npcFactionMemberQuery.TryComp(uid, out var factionMember))
-            return;
-
-        ProtoId<NpcFactionPrototype>? primaryFaction = null;
-        var isClf = false;
-
-        foreach (var faction in factionMember.Factions)
-        {
-            primaryFaction ??= faction;
-            isClf |= string.Equals(faction.ToString(), "CLF", StringComparison.InvariantCultureIgnoreCase);
-        }
-
-        if ((isClf && !isSpectator) ||
-            primaryFaction is not { } primary ||
-            !factionIcons.TryGetValue(primary, out var newIcon))
-        {
-            return;
-        }
-
-        icon.Background = null;
-        icon.Icon = newIcon;
-    }
-
-    private sealed class CachedMarineIcon
-    {
-        public TimeSpan Expires;
-        public GetMarineIconEvent Icon;
-        public List<ProtoId<NpcFactionPrototype>>? VisibleFactions;
-        public bool IsSpectator;
     }
 }

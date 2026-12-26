@@ -43,7 +43,7 @@
   - type: BodyPartHealth
     max: 80
     current: 80
-    severanceThreshold: 90
+    severanceThreshold: 75
   - type: Bone
     integrity: 90
     integrityMax: 90
@@ -60,7 +60,7 @@
   - type: BodyPartHealth
     max: 80
     current: 80
-    severanceThreshold: 90
+    severanceThreshold: 75
   - type: Bone
     integrity: 90
     integrityMax: 90
@@ -77,7 +77,7 @@
   - type: BodyPartHealth
     max: 90
     current: 90
-    severanceThreshold: 90
+    severanceThreshold: 75
   - type: Bone
     integrity: 100
     integrityMax: 100
@@ -94,7 +94,7 @@
   - type: BodyPartHealth
     max: 90
     current: 90
-    severanceThreshold: 90
+    severanceThreshold: 75
   - type: Bone
     integrity: 100
     integrityMax: 100
