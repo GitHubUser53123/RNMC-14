@@ -86,7 +86,7 @@ public sealed class WoundsSystem : SharedWoundsSystem
                     }
                 }
 
-                if (!bleedEv.Cancelled && !wound.Treated)
+                if (!bleedEv.Cancelled && !wound.Treated && time < wound.StopBleedAt)
                     bloodloss += wound.Bloodloss;
             }
 
