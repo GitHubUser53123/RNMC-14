@@ -1735,7 +1735,6 @@ public sealed class CMUBodyScannerWindow : FancyWindow
     public CMUBodyScannerWindow()
     {
         IoCManager.InjectDependencies(this);
-        AllowDraggingOutsideParentBounds = true;
 
         SetSize = CMUMedicalWindowSizing.GetInitialSize(RememberedSizeKey, PreferredWindowSize);
         MinSize = MinimumWindowSize;
@@ -2031,7 +2030,7 @@ public sealed class CMUBodyScannerWindow : FancyWindow
         TermList = CMUMedicalMachineStyle.MakeTitledList(puzzleColumns, Loc.GetString("cmu-body-scanner-terms-heading"), 230, true);
         TargetList = CMUMedicalMachineStyle.MakeTitledList(puzzleColumns, Loc.GetString("cmu-body-scanner-targets-heading"), 340, true);
 
-        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize, clampPosition: false);
+        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize);
         ApplyUniformScale(true);
     }
 
@@ -2116,7 +2115,7 @@ public sealed class CMUBodyScannerWindow : FancyWindow
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize, clampPosition: false);
+        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize);
         ApplyUniformScale();
         CMUMedicalWindowSizing.RememberSize(RememberedSizeKey, this);
     }

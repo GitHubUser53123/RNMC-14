@@ -506,7 +506,6 @@ public sealed class CMUAutodocWindow : FancyWindow
     public CMUAutodocWindow()
     {
         IoCManager.InjectDependencies(this);
-        AllowDraggingOutsideParentBounds = true;
 
         SetSize = CMUMedicalWindowSizing.GetInitialSize(RememberedSizeKey, PreferredWindowSize);
         MinSize = MinimumWindowSize;
@@ -755,7 +754,7 @@ public sealed class CMUAutodocWindow : FancyWindow
         };
         scroll.AddChild(SurgeryList);
 
-        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize, clampPosition: false);
+        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize);
         ApplyUniformScale(true);
     }
 
@@ -790,7 +789,7 @@ public sealed class CMUAutodocWindow : FancyWindow
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize, clampPosition: false);
+        CMUMedicalWindowSizing.FitToScreen(this, PreferredWindowSize, MinimumWindowSize);
         ApplyUniformScale();
         CMUMedicalWindowSizing.RememberSize(RememberedSizeKey, this);
     }
