@@ -48,7 +48,6 @@ public sealed class CMUMedicalExamineSystem : EntitySystem
     private void AddBodyPartLines(EntityUid body, ExaminedEvent args, bool includeWounds, bool includeFractures)
     {
         var now = _timing.CurTime;
-        var partSummaries = new List<BodyPartExamineSummary>();
 
         foreach (var (partUid, part) in _body.GetBodyChildren(body))
         {
@@ -81,31 +80,37 @@ public sealed class CMUMedicalExamineSystem : EntitySystem
                     sections.Add($"[color={TreatedWoundColor}]{ToSentence(treated)}[/color]");
             }
 
-            if (includeFractures
-                && TryComp<FractureComponent>(partUid, out var fracture)
-                && fracture.Severity != FractureSeverity.None)
+            if (HasComp<CMUEscharComponent>(partUid))
+                descriptions.Add("charred burn tissue");
+
+            if (descriptions.Count == 0)
+                continue;
+
+            args.PushMarkup(Loc.GetString(
+                "cmu-medical-examine-wound-line",
+                ("target", target),
+                ("wounds", ToSentence(descriptions)),
+                ("part", FormatPartName(part.PartType, part.Symmetry))));
+        }
+    }
+
+    private void AddFractureLines(EntityUid body, ExaminedEvent args, EntityUid target)
+    {
+        foreach (var (partUid, part) in _body.GetBodyChildren(body))
+        {
+            if (!TryComp<FractureComponent>(partUid, out var fracture)
+                || fracture.Severity == FractureSeverity.None)
             {
                 var stabilized = HasComp<CMUSplintedComponent>(partUid) || HasComp<CMUCastComponent>(partUid);
                 sections.Add($"[color={FractureColor}]{DescribeFracture(fracture.Severity, stabilized)}[/color]");
             }
 
-            if (sections.Count == 0)
-                continue;
-
-            partSummaries.Add(new BodyPartExamineSummary(
-                BodyPartSortOrder(part.PartType, part.Symmetry),
-                FormatPartName(part.PartType, part.Symmetry),
-                ToSemicolonList(sections)));
-        }
-
-        partSummaries.Sort((a, b) => a.Order.CompareTo(b.Order));
-
-        foreach (var summary in partSummaries)
-        {
+            var stabilized = HasComp<CMUSplintedComponent>(partUid) || HasComp<CMUCastComponent>(partUid);
             args.PushMarkup(Loc.GetString(
-                "cmu-medical-examine-body-part-line",
-                ("part", summary.Part),
-                ("conditions", summary.Conditions)));
+                "cmu-medical-examine-fracture-line",
+                ("target", target),
+                ("fracture", DescribeFracture(fracture.Severity, stabilized)),
+                ("part", FormatPartName(part.PartType, part.Symmetry))));
         }
     }
 
@@ -207,11 +212,4 @@ public sealed class CMUMedicalExamineSystem : EntitySystem
             _ => $"{string.Join(", ", parts.GetRange(0, parts.Count - 1))}, and {parts[parts.Count - 1]}",
         };
     }
-
-    private static string ToSemicolonList(List<string> parts)
-    {
-        return string.Join("; ", parts);
-    }
-
-    private readonly record struct BodyPartExamineSummary(int Order, string Part, string Conditions);
 }

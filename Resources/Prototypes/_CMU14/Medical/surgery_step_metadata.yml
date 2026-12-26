@@ -184,14 +184,6 @@
   category: suture
   minSkill: 2
 
-- type: cmuSurgeryStepMetadata
-  id: CMUSurgeryStepMetaRepairStomach
-  surgery: CMUSurgeryRepairStomach
-  displayName: Suture Stomach
-  validParts: [Torso]
-  category: suture
-  minSkill: 2
-
 # ---- Brain / eye / ear repair (head only) ---------------------------
 
 - type: cmuSurgeryStepMetadata
@@ -258,7 +250,7 @@
   validParts: [Head, Torso, Arm, Leg]
   allowSelfSurgery: true
   selfSurgeryValidParts: [Arm, Leg]
-  category: burn
+  category: bleed
   steps:
   - stepId: CMUSurgeryStepDebrideEschar
     label: Debride Eschar

@@ -410,27 +410,7 @@
     - CMSurgeryStepMendRibcage
     - CMUSurgeryStepCloseIncision
 
-- type: entity
-  parent: CMSurgeryBase
-  id: CMUSurgeryRepairStomach
-  name: Suture Stomach
-  components:
-  - type: CMSurgery
-    priority: 6
-    requirement: CMUSurgeryOpenBoneCavity
-    steps:
-    - CMSurgeryStepOpenIncisionScalpel
-    - CMSurgeryStepClampBleeders
-    - CMSurgeryStepRetractSkin
-    - CMSurgeryStepSawBones
-    - CMSurgeryStepPriseOpenBones
-    - CMUSurgeryStepClampStomachVessels
-    - CMUSurgeryStepSutureStomach
-    - CMSurgeryStepCloseBones
-    - CMSurgeryStepMendRibcage
-    - CMUSurgeryStepCloseIncision
-
-# ---- Brain / eye / ear repair (head, skull-flow) --------------------
+# ---- Brain / eye / ear repair (head, full skull-flow) ----------------
 
 - type: entity
   parent: CMSurgeryBase
