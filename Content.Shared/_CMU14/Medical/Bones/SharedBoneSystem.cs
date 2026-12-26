@@ -6,6 +6,8 @@ using Content.Shared._CMU14.Medical.Organs.Events;
 using Content.Shared._CMU14.Medical.Organs.Heart;
 using Content.Shared._CMU14.Medical.Organs.Lungs;
 using Content.Shared._CMU14.Medical.StatusEffects;
+using Content.Shared._RMC14.Synth;
+using Content.Shared.StatusEffectNew;
 using Content.Shared._RMC14.Medical.Unrevivable;
 using Content.Shared._RMC14.Synth;
 using Content.Shared.Body.Part;

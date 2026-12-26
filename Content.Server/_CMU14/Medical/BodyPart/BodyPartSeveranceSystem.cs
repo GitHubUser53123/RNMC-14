@@ -40,7 +40,6 @@ public sealed class BodyPartSeveranceSystem : EntitySystem
     [Dependency] private readonly SharedHumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private readonly ThrowingSystem _throwing = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly IEntityManager _entMan = default!; // rnmc14
     private static readonly ProtoId<DamageTypePrototype> Bloodloss = "Bloodloss";
     private const float StumpBleedDamage = 30f;
     private static readonly SoundSpecifier SeveranceSound =
@@ -78,10 +77,7 @@ public sealed class BodyPartSeveranceSystem : EntitySystem
             return;
         }
 
-        if (HasComp<ZombieComponent>(args.Body))
-            _entMan.DeleteEntity(args.Part);
-        else
-            FlingPartFromBody(args.Body, args.Part);
+        FlingPartFromBody(args.Body, args.Part);
         HideHumanoidLimbLayer(args.Body, args.Type, symmetry);
         ApplyStumpBleed(args.Body);
         ApplyMissingLimbStatus(args.Body, args.Part, args.Type);

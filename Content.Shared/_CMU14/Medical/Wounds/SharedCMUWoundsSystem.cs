@@ -46,8 +46,6 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
     [Dependency] protected readonly SharedContainerSystem Containers = default!;
     [Dependency] protected readonly INetManager Net = default!;
     [Dependency] protected readonly RMCUnrevivableSystem Unrevivable = default!;
-    [Dependency] protected readonly IRobustRandom _random = default!;
-    [Dependency] protected readonly MovementSpeedModifierSystem _movement = default!;
 
     private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
     private static readonly ProtoId<DamageGroupPrototype> BurnGroup = "Burn";
