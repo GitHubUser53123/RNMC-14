@@ -7,29 +7,27 @@ using Content.Shared.Mobs.Components;
 using Content.Shared._RMC14.Xenonids.Weeds;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 
 namespace Content.Server.FootPrint;
 
 public sealed class FootPrintsSystem : EntitySystem
 {
-    [Dependency] private DecalSystem _decals = default!;
-    [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private DecalSystem _decals = default!;
+    [Dependency] private IMapManager _map = default!;
+    [Dependency] private SharedMapSystem _mapSystem = default!;
     [Dependency] private SharedXenoWeedsSystem _weeds = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
-    private EntityQuery<DecalGridComponent> _decalGridQuery;
-    private EntityQuery<MapGridComponent> _gridQuery;
-    private EntityQuery<MobThresholdsComponent> _mobThresholdQuery;
     private EntityQuery<TransformComponent> _transformQuery;
+    private EntityQuery<MobThresholdsComponent> _mobThresholdQuery;
+    private EntityQuery<MapGridComponent> _gridQuery;
+    private EntityQuery<DecalGridComponent> _decalGridQuery;
 
-    // Cap how many footprint decals can coexist on a single tile.
+    // Cap how many dragging footprint decals can coexist on a single tile.
     private const int MaxFootprintsPerTile = 8;
     private static readonly Vector2 DecalCenterOffset = new(-0.5f, -0.5f);
-    private static readonly Angle DraggingRotationOffset = Angle.FromDegrees(-90f);
-    private static readonly Angle StepRotationOffset = Angle.FromDegrees(180f);
 
     // Multiplier applied to a footprint's alpha when it is placed on xeno weeds;
     // keeps the weeds underneath visible.
@@ -39,10 +37,10 @@ public sealed class FootPrintsSystem : EntitySystem
     {
         base.Initialize();
 
-        _decalGridQuery = GetEntityQuery<DecalGridComponent>();
-        _gridQuery = GetEntityQuery<MapGridComponent>();
-        _mobThresholdQuery = GetEntityQuery<MobThresholdsComponent>();
         _transformQuery = GetEntityQuery<TransformComponent>();
+        _mobThresholdQuery = GetEntityQuery<MobThresholdsComponent>();
+        _gridQuery = GetEntityQuery<MapGridComponent>();
+        _decalGridQuery = GetEntityQuery<DecalGridComponent>();
 
         SubscribeLocalEvent<FootPrintsComponent, ComponentStartup>(OnStartupComponent);
         SubscribeLocalEvent<FootPrintsComponent, MoveEvent>(OnMove);
@@ -62,13 +60,13 @@ public sealed class FootPrintsSystem : EntitySystem
             return;
 
         var dragging = mobThreshHolds.CurrentThresholdState is MobState.Critical or MobState.Dead;
-        var stepDelta = transform.LocalPosition - component.StepPos;
+        var distance = (transform.LocalPosition - component.StepPos).Length();
         var stepSize = dragging ? component.DragSize : component.StepSize;
 
-        if (stepDelta.LengthSquared() <= stepSize * stepSize)
+        if (!(distance > stepSize))
             return;
 
-        if (dragging && component.DraggingDecals.Count == 0)
+        if (!dragging || component.DraggingDecals.Count == 0)
         {
             component.StepPos = transform.LocalPosition;
             return;
@@ -76,26 +74,21 @@ public sealed class FootPrintsSystem : EntitySystem
 
         component.RightStep = !component.RightStep;
 
-        var spawnCoords = CalcCoords(gridUid, component, transform, dragging);
-        MapGridComponent? gridComp = null;
-        _gridQuery.TryComp(gridUid, out gridComp);
+        var spawnCoords = new EntityCoordinates(gridUid, transform.LocalPosition);
 
-        if (!dragging)
+        if (_gridQuery.TryComp(gridUid, out var gridComp))
         {
-            if (IsFootprintTileAtCap(gridUid, spawnCoords, component, gridComp, draggingOnly: false))
+            var tile = _mapSystem.CoordinatesToTile(gridUid, gridComp, spawnCoords);
+            if (_decalGridQuery.TryComp(gridUid, out var decalGrid) &&
+                CountDraggingDecalsInTile(gridUid, tile, component, decalGrid) >= MaxFootprintsPerTile)
                 return;
-
-            SpawnStepFootprintDecal(component, transform, gridUid, spawnCoords, gridComp);
-            component.StepPos = transform.LocalPosition;
-            return;
         }
 
-        if (IsFootprintTileAtCap(gridUid, spawnCoords, component, gridComp, draggingOnly: true))
-            return;
+        var stepColor = component.PrintsColor;
+        if (gridComp != null && _weeds.IsOnWeeds((gridUid, gridComp), spawnCoords))
+            stepColor = stepColor.WithAlpha(stepColor.A * WeedAlphaMultiplier);
 
-        var stepColor = GetFootprintColor(component, gridUid, spawnCoords, gridComp);
-
-        var rotation = stepDelta.ToAngle() + DraggingRotationOffset;
+        var rotation = (transform.LocalPosition - component.StepPos).ToAngle() + Angle.FromDegrees(-90f);
         _decals.TryAddDecal(
             _random.Pick(component.DraggingDecals),
             spawnCoords.Offset(DecalCenterOffset),
@@ -104,136 +97,29 @@ public sealed class FootPrintsSystem : EntitySystem
             rotation,
             cleanable: true);
 
-        FadePrintColor(component);
+        component.PrintsColor = component.PrintsColor.WithAlpha(Math.Max(0f, component.PrintsColor.A - component.ColorReduceAlpha));
         component.StepPos = transform.LocalPosition;
     }
 
-    private void SpawnStepFootprintDecal(
-        FootPrintsComponent component,
-        TransformComponent transform,
-        EntityUid gridUid,
-        EntityCoordinates spawnCoords,
-        MapGridComponent? gridComp)
-    {
-        _decals.TryAddDecal(
-            PickStepDecal(component),
-            spawnCoords.Offset(DecalCenterOffset),
-            out _,
-            GetFootprintColor(component, gridUid, spawnCoords, gridComp),
-            transform.LocalRotation + StepRotationOffset,
-            cleanable: true);
-
-        FadePrintColor(component);
-    }
-
-    private Color GetFootprintColor(
-        FootPrintsComponent component,
-        EntityUid gridUid,
-        EntityCoordinates spawnCoords,
-        MapGridComponent? gridComp)
-    {
-        var stepColor = component.PrintsColor;
-        if (gridComp != null && _weeds.IsOnWeeds((gridUid, gridComp), spawnCoords))
-            return stepColor.WithAlpha(stepColor.A * WeedAlphaMultiplier);
-
-        return stepColor;
-    }
-
-    private static void FadePrintColor(FootPrintsComponent component)
-    {
-        var alpha = Math.Max(0f, component.PrintsColor.A - component.ColorReduceAlpha);
-        component.PrintsColor = component.PrintsColor.WithAlpha(alpha);
-
-        if (alpha > 0f)
-            return;
-
-        component.ColorQuantity = 0f;
-        component.ReagentToTransfer = null;
-    }
-
-    private static EntityCoordinates CalcCoords(
-        EntityUid gridUid,
-        FootPrintsComponent component,
-        TransformComponent transform,
-        bool dragging)
-    {
-        if (dragging)
-            return new EntityCoordinates(gridUid, transform.LocalPosition);
-
-        var offset = component.RightStep
-            ? new Angle(StepRotationOffset + transform.LocalRotation).RotateVec(component.OffsetPrint)
-            : new Angle(transform.LocalRotation).RotateVec(component.OffsetPrint);
-
-        return new EntityCoordinates(gridUid, transform.LocalPosition + offset);
-    }
-
-    private static ProtoId<DecalPrototype> PickStepDecal(FootPrintsComponent component)
-    {
-        return component.RightStep ? component.RightBareDecal : component.LeftBareDecal;
-    }
-
-    private bool IsFootprintTileAtCap(
-        EntityUid gridUid,
-        EntityCoordinates spawnCoords,
-        FootPrintsComponent component,
-        MapGridComponent? gridComp,
-        bool draggingOnly)
-    {
-        if (gridComp == null ||
-            !_decalGridQuery.TryComp(gridUid, out var decalGrid))
-        {
-            return false;
-        }
-
-        var tile = _map.CoordinatesToTile(gridUid, gridComp, spawnCoords);
-        return IsFootprintTileAtCap(gridUid, tile, component, decalGrid, draggingOnly);
-    }
-
-    private bool IsFootprintTileAtCap(
+    private int CountDraggingDecalsInTile(
         EntityUid gridUid,
         Vector2i tile,
         FootPrintsComponent component,
-        DecalGridComponent decalGrid,
-        bool draggingOnly)
+        DecalGridComponent decalGrid)
     {
         var min = new Vector2(tile.X, tile.Y);
         var bounds = new Box2(min, min + Vector2.One);
-        var chunkCollection = decalGrid.ChunkCollection.ChunkCollection;
-        var chunks = new Robust.Shared.Map.Enumerators.ChunkIndicesEnumerator(bounds, SharedDecalSystem.ChunkSize);
+        var decals = _decals.GetDecalsIntersecting(gridUid, bounds, decalGrid);
         var count = 0;
 
-        while (chunks.MoveNext(out var chunkOrigin))
+        foreach (var (_, decal) in decals)
         {
-            if (!chunkCollection.TryGetValue(chunkOrigin.Value, out var chunk))
+            if (!component.DraggingDecals.Contains(decal.Id))
                 continue;
 
-            foreach (var (_, decal) in chunk.Decals)
-            {
-                if (!bounds.Contains(decal.Coordinates))
-                    continue;
-
-                if (!IsFootprintDecal(decal.Id, component, draggingOnly))
-                    continue;
-
-                count++;
-
-                if (count >= MaxFootprintsPerTile)
-                    return true;
-            }
+            count++;
         }
 
-        return false;
-    }
-
-    private static bool IsFootprintDecal(string id, FootPrintsComponent component, bool draggingOnly)
-    {
-        if (component.DraggingDecals.Contains(id))
-            return true;
-
-        return !draggingOnly &&
-               (id == component.LeftBareDecal ||
-                id == component.RightBareDecal ||
-                id == component.ShoesDecal ||
-                id == component.SuitDecal);
+        return count;
     }
 }
