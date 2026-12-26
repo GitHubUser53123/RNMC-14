@@ -5,7 +5,6 @@ using Content.Shared._CMU14.Medical.BodyPart;
 using Content.Shared._CMU14.Medical.BodyPart.Events;
 using Content.Shared._CMU14.Medical.Bones;
 using Content.Shared._CMU14.Medical.Bones.Events;
-using Content.Shared._CMU14.Medical.Items;
 using Content.Shared._CMU14.Medical.Organs;
 using Content.Shared._CMU14.Medical.Organs.Events;
 using Content.Shared._CMU14.Medical.Wounds.Events;
@@ -59,16 +58,10 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
     public const float WoundThreshold = 5f;
 
     /// <summary>
-    ///     Single-hit Blunt threshold above which crushing trauma also spawns
-    ///     an internal bleed in the part.
+    ///     Single-hit Brute threshold above which a blunt also spawns an
+    ///     internal bleed in the part.
     /// </summary>
-    public const float SevereBluntInternalBleed = 60f;
-
-    /// <summary>
-    ///     Splints stabilize catastrophic fractures but cannot fully control
-    ///     the internal bleeding from a shattered bone.
-    /// </summary>
-    public const float SplintedComminutedInternalBleedMultiplier = 0.5f;
+    public const float SevereBluntInternalBleed = 40f;
 
     /// <summary>
     ///     Untreated wounds do not progress; only <c>Treated = true</c>
@@ -91,9 +84,6 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
             after: new[] { typeof(SharedBoneSystem), typeof(SharedOrganHealthSystem) });
 
         SubscribeLocalEvent<FractureComponent, BoneFracturedEvent>(OnBoneFractured);
-        SubscribeLocalEvent<CMUSplintedComponent, ComponentStartup>(OnSplintStartup);
-        SubscribeLocalEvent<CMUSplintedComponent, ComponentRemove>(OnSplintRemove);
-        SubscribeLocalEvent<CMUSplintChangedEvent>(OnSplintChanged);
         SubscribeLocalEvent<OrganHealthComponent, OrganStageChangedEvent>(OnOrganStageChanged);
 
         Cfg.OnValueChanged(CMUMedicalCCVars.Enabled, v => _medicalEnabled = v, true);
@@ -135,20 +125,21 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
         var bleedScale = WoundSizeProfile.BleedMultiplier(size);
         var bloodloss = type == WoundType.Brute ? ComputeBleedAmount(brute) * bleedScale : 0f;
 
-        AddOrMergeWound(partWound, new Wound(
+        partWound.Wounds.Add(new Wound(
             bruteOrBurn,
             FixedPoint2.Zero,
             bloodloss,
             stopBleedAt,
             type,
-            false), size);
+            false));
+        partWound.Sizes.Add(size);
+        partWound.Bandages.Add(0);
         Dirty(ent.Owner, partWound);
 
-        // No-op when a catastrophic fracture or other source already drives a
+        // No-op when a Compound+ fracture or other source already drives a
         // higher rate (recompute picks the max).
-        var blunt = GetTypeAmount(args.Delta, "Blunt");
-        if (blunt >= SevereBluntInternalBleed && _random.Prob(0.5f + (0.25f * (blunt / SevereBluntInternalBleed))))
-            SeedInternalBleed(ent.Owner, "blunt", 0.3f);
+        if (brute >= (FixedPoint2)SevereBluntInternalBleed)
+            SeedInternalBleed(ent.Owner, "blunt", 0.5f);
 
         if (type == WoundType.Burn
             && burn >= _escharBurnThreshold
@@ -171,27 +162,6 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
         RecomputeInternalBleed(ent.Owner);
     }
 
-    private void OnSplintStartup(Entity<CMUSplintedComponent> ent, ref ComponentStartup args)
-    {
-        RaiseLocalEvent(new CMUSplintChangedEvent(ent.Owner, false));
-    }
-
-    private void OnSplintRemove(Entity<CMUSplintedComponent> ent, ref ComponentRemove args)
-    {
-        RaiseLocalEvent(new CMUSplintChangedEvent(ent.Owner, true));
-    }
-
-    private void OnSplintChanged(CMUSplintChangedEvent args)
-    {
-        if (!IsEnabled())
-            return;
-
-        if (TryComp<BodyPartComponent>(args.Part, out var bodypart) && bodypart.Body != null)
-            _movement.RefreshMovementSpeedModifiers((EntityUid)bodypart.Body); // RNMC14
-
-        RecomputeInternalBleed(args.Part, ignoreSplint: args.Removed);
-    }
-
     private void OnOrganStageChanged(Entity<OrganHealthComponent> ent, ref OrganStageChangedEvent args)
     {
         if (!IsEnabled())
@@ -206,7 +176,7 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
     ///     it's a one-shot spawn in <see cref="OnBodyPartDamaged"/> that
     ///     persists until a higher source overrides or it's cleared.
     /// </summary>
-    public void RecomputeInternalBleed(EntityUid part, bool ignoreSplint = false)
+    public void RecomputeInternalBleed(EntityUid part)
     {
         if (IsSynthOwned(part))
         {
@@ -268,7 +238,7 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
         if (TryComp<FractureComponent>(part, out var f))
         {
             var profile = FractureProfile.Get(f.Severity);
-            var rate = GetSplintAdjustedFractureBleedRate(part, f, (float)profile.BloodlossPerSecond, ignoreSplint);
+            var rate = (float)profile.BloodlossPerSecond;
             if (rate > maxRate)
             {
                 maxRate = rate;
@@ -328,20 +298,6 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
         Dirty(part, ib);
         if (changed)
             RaiseInternalBleedingChanged(part, false);
-    }
-
-    private float GetSplintAdjustedFractureBleedRate(
-        EntityUid part,
-        FractureComponent fracture,
-        float rate,
-        bool ignoreSplint)
-    {
-        if (rate <= 0f || ignoreSplint || !HasComp<CMUSplintedComponent>(part))
-            return rate;
-
-        return fracture.Severity == FractureSeverity.Comminuted
-            ? rate * SplintedComminutedInternalBleedMultiplier
-            : 0f;
     }
 
     public void SeedInternalBleed(EntityUid part, string source, float rate)
@@ -625,7 +581,7 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
 
     /// <summary>
     ///     Server-only side-effect hook; shared no-ops so prediction
-    ///     rollback can't double-drain blood volume.
+    ///     rollback can't double-apply bloodloss.
     /// </summary>
     protected virtual void ApplyInternalBleed(EntityUid body, EntityUid part, float amount)
     {
@@ -723,68 +679,6 @@ public abstract class SharedCMUWoundsSystem : EntitySystem
 
         if (comp.Bandages.Count > comp.Wounds.Count)
             comp.Bandages.RemoveRange(comp.Wounds.Count, comp.Bandages.Count - comp.Wounds.Count);
-    }
-
-    private static void AddOrMergeWound(BodyPartWoundComponent comp, Wound wound, WoundSize size)
-    {
-        EnsureBandageSlots(comp);
-
-        var index = FindMergeTarget(comp, wound.Type);
-        if (index < 0)
-        {
-            comp.Wounds.Add(wound);
-            comp.Sizes.Add(size);
-            comp.Bandages.Add(0);
-            return;
-        }
-
-        var existing = comp.Wounds[index];
-        var merged = existing with
-        {
-            Damage = existing.Damage + wound.Damage,
-            Bloodloss = existing.Bloodloss + wound.Bloodloss,
-            StopBleedAt = MaxTime(existing.StopBleedAt, wound.StopBleedAt),
-            Treated = false,
-        };
-
-        comp.Wounds[index] = merged;
-        while (comp.Sizes.Count <= index)
-            comp.Sizes.Add(WoundSize.Deep);
-
-        var mergedSize = WoundSizeProfile.FromDamage(merged.Damage.Float());
-        comp.Sizes[index] = mergedSize;
-
-        var required = WoundSizeProfile.BandagesRequired(mergedSize);
-        comp.Bandages[index] = Math.Min(comp.Bandages[index], Math.Max(0, required - 1));
-    }
-
-    private static int FindMergeTarget(BodyPartWoundComponent comp, WoundType type)
-    {
-        var index = -1;
-        var worst = FixedPoint2.Zero;
-        for (var i = 0; i < comp.Wounds.Count; i++)
-        {
-            var wound = comp.Wounds[i];
-            if (wound.Treated || wound.Type != type)
-                continue;
-
-            if (index >= 0 && wound.Damage <= worst)
-                continue;
-
-            index = i;
-            worst = wound.Damage;
-        }
-
-        return index;
-    }
-
-    private static TimeSpan? MaxTime(TimeSpan? a, TimeSpan? b)
-    {
-        if (a is null)
-            return b;
-        if (b is null)
-            return a;
-        return a > b ? a : b;
     }
 
     private static void RemoveWoundAt(BodyPartWoundComponent comp, int index)

@@ -4,8 +4,6 @@ using Content.Shared._CMU14.Medical.Organs;
 using Content.Shared._CMU14.Medical.Organs.Events;
 using Content.Shared._CMU14.Medical.Organs.Heart;
 using Content.Shared._CMU14.Medical.Organs.Lungs;
-using Content.Shared._CMU14.Medical.StatusEffects;
-using Content.Shared.StatusEffectNew;
 using Content.Shared._RMC14.Medical.Unrevivable;
 using Content.Shared._RMC14.Synth;
 using Content.Shared.Body.Part;
@@ -29,10 +27,8 @@ public abstract class SharedBoneSystem : EntitySystem
     [Dependency] protected readonly INetManager Net = default!;
     [Dependency] protected readonly IPrototypeManager Proto = default!;
     [Dependency] protected readonly SharedFractureSystem Fracture = default!;
-    [Dependency] protected readonly SharedStatusEffectsSystem Status = default!;
     [Dependency] protected readonly RMCUnrevivableSystem Unrevivable = default!;
 
-    private const string BoneRegenBoostStatus = "StatusEffectCMUBoneRegenBoost";
     private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
 
     private const float IntegrityScanInterval = 1f;
@@ -92,7 +88,7 @@ public abstract class SharedBoneSystem : EntitySystem
         // Audio for Compound+ spawns is played server-side by Content.Server's
         // sealed BoneSystem to avoid a double-play on prediction rollback.
 
-        if (args.Type == BodyPartType.Torso && newSeverity == FractureSeverity.Comminuted)
+        if (args.Type == BodyPartType.Torso && newSeverity.IsAtLeast(FractureSeverity.Compound))
             RaiseRibBurst(args.Body, args.ContainedOrgans, args.Delta);
     }
 
@@ -108,11 +104,11 @@ public abstract class SharedBoneSystem : EntitySystem
         // Use a small, fixed slice of the damage so a single Comminuted hit
         // doesn't multi-apply the full Brute load to organs already taking the
         // distributed share.
-        var burst = new DamageSpecifier();
+        var halved = new DamageSpecifier();
         foreach (var (type, amount) in delta.DamageDict)
-            burst.DamageDict[type] = amount / 4;
+            halved.DamageDict[type] = amount / 2;
 
-        if (burst.GetTotal() <= FixedPoint2.Zero)
+        if (halved.GetTotal() <= FixedPoint2.Zero)
             return;
 
         foreach (var organ in partOrgans)
@@ -122,7 +118,7 @@ public abstract class SharedBoneSystem : EntitySystem
             if (!HasComp<OrganHealthComponent>(organ))
                 continue;
 
-            var ev = new OrganDamagedEvent(body, organ, burst, OrganDamageSource.RibFracture);
+            var ev = new OrganDamagedEvent(body, organ, halved, OrganDamageSource.RibFracture);
             RaiseLocalEvent(organ, ref ev);
         }
     }
@@ -172,6 +168,7 @@ public abstract class SharedBoneSystem : EntitySystem
         _integrityScanAccumulator = 0f;
 
         var now = Timing.CurTime;
+        var rate = _boneHealRate;
         var query = EntityQueryEnumerator<FractureComponent, BoneComponent, BodyPartComponent>();
         while (query.MoveNext(out var partUid, out var fracture, out var bone, out var part))
         {
@@ -185,11 +182,9 @@ public abstract class SharedBoneSystem : EntitySystem
             if (part.Body is not { } body || Unrevivable.IsUnrevivable(body))
                 continue;
 
-            var (boosted, multiplier) = GetBoneRegenBoost(body);
-            if (!CanHeal(fracture.Severity, boosted))
+            if (!CanHeal(fracture.Severity))
                 continue;
 
-            var rate = _boneHealRate * (FixedPoint2) multiplier;
             bone.Integrity = FixedPoint2.Min(bone.IntegrityMax, bone.Integrity + rate);
             Dirty(partUid, bone);
 
@@ -202,23 +197,10 @@ public abstract class SharedBoneSystem : EntitySystem
     }
 
     /// <summary>
-    ///     Only Hairline fractures self-heal by default. Osteocalc's bone
-    ///     regen boost can also stabilize Simple and Compound fractures over
-    ///     time.
+    ///     Only Hairline fractures self-heal by default.
     /// </summary>
-    protected virtual bool CanHeal(FractureSeverity severity, bool hasBoneRegenBoost)
-        => true;
-
-    private (bool Boosted, float Multiplier) GetBoneRegenBoost(EntityUid body)
-    {
-        if (!Status.TryGetStatusEffect(body, BoneRegenBoostStatus, out var effectUid))
-            return (false, 1f);
-
-        if (!TryComp<BoneRegenBoostComponent>(effectUid.Value, out var boost))
-            return (true, 1f);
-
-        return (true, boost.Multiplier < 1f ? 1f : boost.Multiplier);
-    }
+    protected virtual bool CanHeal(FractureSeverity severity)
+        => severity == FractureSeverity.Hairline;
 
     public void RestoreIntegrity(Entity<BoneComponent?> part, FixedPoint2 newIntegrity)
     {

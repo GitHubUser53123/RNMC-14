@@ -27,7 +27,6 @@ public sealed class HealthScannerCMUExtensionSystem : EntitySystem
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedBodySystem _body = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
-    [Dependency] private readonly SharedPainShockSystem _pain = default!;
     [Dependency] private readonly SkillsSystem _skills = default!;
 
     private static readonly EntProtoId<SkillDefinitionComponent> MedicalSkill = "RMCSkillMedical";
@@ -83,11 +82,8 @@ public sealed class HealthScannerCMUExtensionSystem : EntitySystem
 
     private void FillPainShockRisk(EntityUid patient, HealthScannerBuiState state)
     {
-        if (!TryComp<PainShockComponent>(patient, out var pain))
-            return;
-
-        state.CMUPainShockRisk = PainShockRiskFromTier(_pain.GetEffectiveTier(patient, pain));
-        state.CMUPainShockSuppressed = _pain.IsPainRiskSuppressed(patient, pain);
+        if (TryComp<PainShockComponent>(patient, out var pain))
+            state.CMUPainTier = pain.Tier;
     }
 
     private static CMUPainShockRisk PainShockRiskFromTier(PainTier tier) => tier switch

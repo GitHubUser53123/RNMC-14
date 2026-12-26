@@ -77,10 +77,6 @@ public abstract class SharedPainShockSystem : EntitySystem
         SubscribeLocalEvent<BodyPartWoundComponent, ComponentStartup>(OnWoundsStartup);
         SubscribeLocalEvent<BodyPartWoundComponent, ComponentRemove>(OnWoundsRemove);
         SubscribeLocalEvent<WoundTreatedEvent>(OnWoundTreated);
-        SubscribeLocalEvent<CMUEscharComponent, ComponentStartup>(OnEscharStartup);
-        SubscribeLocalEvent<CMUEscharComponent, ComponentRemove>(OnEscharRemove);
-        SubscribeLocalEvent<InternalBleedingChangedEvent>(OnInternalBleedChanged);
-        SubscribeLocalEvent<PainSuppressionComponent, StatusEffectRemovedEvent>(OnPainSuppressionRemoved);
 
         Cfg.OnValueChanged(CMUMedicalCCVars.Enabled, v => _medicalEnabled = v, true);
         Cfg.OnValueChanged(CMUMedicalCCVars.StatusEffectsEnabled, v => _statusEffectsEnabled = v, true);
@@ -148,39 +144,6 @@ public abstract class SharedPainShockSystem : EntitySystem
     private void OnWoundTreated(WoundTreatedEvent args)
         => OnRecomputeTrigger(args.Body);
 
-    private void OnEscharStartup(Entity<CMUEscharComponent> ent, ref ComponentStartup args)
-        => OnPartRecomputeTrigger(ent.Owner);
-
-    private void OnEscharRemove(Entity<CMUEscharComponent> ent, ref ComponentRemove args)
-        => OnPartRecomputeTrigger(ent.Owner);
-
-    private void OnInternalBleedChanged(InternalBleedingChangedEvent args)
-        => OnRecomputeTrigger(args.Body);
-
-    private void OnPartRecomputeTrigger(EntityUid part)
-    {
-        if (!TryComp<BodyPartComponent>(part, out var partComp) || partComp.Body is not { } body)
-            return;
-        OnRecomputeTrigger(body);
-    }
-
-    private void OnPainSuppressionRemoved(Entity<PainSuppressionComponent> ent, ref StatusEffectRemovedEvent args)
-    {
-        if (Net.IsClient)
-            return;
-        if (!TryComp<PainShockComponent>(args.Target, out var pain))
-            return;
-
-        ent.Comp.ActiveProfiles.Clear();
-        ent.Comp.AccumulationSuppression = 0f;
-        ent.Comp.TierSuppression = 0;
-        ent.Comp.DecayBonus = 0f;
-        Dirty(ent);
-
-        pain.NextUpdate = TimeSpan.Zero;
-        UpdateTier(args.Target, pain, false);
-    }
-
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -207,11 +170,8 @@ public abstract class SharedPainShockSystem : EntitySystem
             if (pain.AccumulationRateDirty)
                 RefreshPainSources(uid, pain);
 
-            if (pain.RawTier == PainTier.None
-                && pain.Tier == PainTier.None
-                && pain.PainTarget <= 0
-                && pain.CachedRiseRate <= 0
-                && pain.NextPainRelief == TimeSpan.Zero
+            if (pain.Tier == PainTier.None
+                && pain.CachedAccumulationRate <= 0
                 && pain.Pain <= 0)
             {
                 pain.NextUpdate = now + TimeSpan.FromSeconds(IdlePainSleepSeconds);
@@ -275,24 +235,19 @@ public abstract class SharedPainShockSystem : EntitySystem
         TryApplyRecurringShockPulse(uid, pain);
     }
 
-    public void RefreshTier(EntityUid body)
-    {
-        if (Net.IsClient)
-            return;
-        if (!TryComp<PainShockComponent>(body, out var pain))
-            return;
-
-        UpdateTier(body, pain, false);
-    }
-
     private void UpdateTier(EntityUid body, PainShockComponent pain, bool painChanged)
     {
         var oldTier = pain.Tier;
-        var oldRawTier = pain.RawTier;
-        var rawTier = PainTierThresholds.Get(oldRawTier, pain.Pain, _painTierHysteresis, _painShockThreshold);
-        var newTier = ApplySuppressionToTier(body, rawTier);
+        var newTier = PainTierThresholds.Get(oldTier, pain.Pain, _painTierHysteresis);
+        if (newTier == oldTier)
+        {
+            // Pain may have moved without crossing a tier — still flush so
+            // the client overlay's Pain ratio stays in sync.
+            if (painChanged)
+                Dirty(body, pain);
+            return;
+        }
 
-        pain.RawTier = rawTier;
         pain.Tier = newTier;
         pain.InShock = newTier == PainTier.Shock;
 
@@ -311,16 +266,6 @@ public abstract class SharedPainShockSystem : EntitySystem
 
         var ev = new PainTierChangedEvent(body, oldTier, newTier);
         RaiseLocalEvent(body, ref ev);
-
-        if (newTier == PainTier.Shock && oldTier != PainTier.Shock)
-            TriggerShockEntry(body, pain);
-        else if (newTier != PainTier.Shock)
-            pain.NextShockPulse = TimeSpan.Zero;
-
-        if (newTier == PainTier.None)
-            pain.NextPainReflection = TimeSpan.Zero;
-        else
-            TryShowPainReflection(body, pain, newTier, force: true);
 
         Dirty(body, pain);
     }
@@ -360,35 +305,21 @@ public abstract class SharedPainShockSystem : EntitySystem
         _ => null,
     };
 
-    private void TryShowPainReflection(EntityUid body, PainShockComponent pain, PainTier tier, bool force = false)
-    {
-        if (Net.IsClient || tier == PainTier.None)
-            return;
-
-        var now = Timing.CurTime;
-        if (!force && pain.NextPainReflection > now)
-            return;
-
-        ApplyPainReflection(body, tier);
-        pain.NextPainReflection = now + RandomPainReflectionDelay(tier);
-    }
-
-    public PainTier GetRawTier(PainShockComponent pain)
-        => PainTierThresholds.Get(pain.RawTier, pain.Pain, _painTierHysteresis, _painShockThreshold);
-
+    /// <summary>
+    ///     Tier seen by downstream readers. Re-derives from
+    ///     <see cref="PainShockComponent.Pain"/> via
+    ///     <see cref="PainTierThresholds.Get"/> (so a stale persisted Tier
+    ///     can't lie to readers when Pain has been written directly), then
+    ///     subtracts painkiller-suppression levels per
+    ///     <c>cmu.medical.pain.suppression_levels_per_step</c>.
+    /// </summary>
     public PainTier GetEffectiveTier(EntityUid body, PainShockComponent pain)
     {
-        var rawTier = GetRawTier(pain);
-        return ApplySuppressionToTier(body, rawTier);
-    }
+        var rawTier = PainTierThresholds.Get(pain.Tier, pain.Pain, _painTierHysteresis);
 
-    public bool IsPainRiskSuppressed(EntityUid body, PainShockComponent pain)
-        => GetRawTier(pain) > GetEffectiveTier(body, pain);
-
-    private PainTier ApplySuppressionToTier(EntityUid body, PainTier rawTier)
-    {
-        var supLevels = GetTierSuppression(body);
-        if (supLevels <= 0)
+        var supMult = GetSuppressionMultiplier(body);
+        var quarterSteps = (int)Math.Round((1f - supMult) / 0.25f);
+        if (quarterSteps <= 0)
             return rawTier;
         var effective = Math.Max(0, (int)rawTier - supLevels);
         return (PainTier)effective;

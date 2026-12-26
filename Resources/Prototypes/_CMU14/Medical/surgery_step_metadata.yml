@@ -4,9 +4,7 @@
   id: CMUSurgeryStepMetaSetSimpleFracture
   surgery: CMUSurgerySetSimpleFracture
   displayName: Set Fracture
-  validParts: [Arm, Leg]
-  allowSelfSurgery: true
-  selfSurgeryValidParts: [Arm, Leg]
+  validParts: [Head, Torso, Arm, Leg]
   category: fracture
 
 - type: cmuSurgeryStepMetadata
@@ -20,9 +18,7 @@
   id: CMUSurgeryStepMetaSetCompoundFracture
   surgery: CMUSurgerySetCompoundFracture
   displayName: Set Fracture
-  validParts: [Arm, Leg]
-  allowSelfSurgery: true
-  selfSurgeryValidParts: [Arm, Leg]
+  validParts: [Head, Torso, Arm, Leg]
   category: fracture
 
 - type: cmuSurgeryStepMetadata
@@ -36,9 +32,7 @@
   id: CMUSurgeryStepMetaSetComminutedFracture
   surgery: CMUSurgerySetComminutedFracture
   displayName: Set Fracture
-  validParts: [Arm, Leg]
-  allowSelfSurgery: true
-  selfSurgeryValidParts: [Arm, Leg]
+  validParts: [Head, Torso, Arm, Leg]
   category: fracture
 
 - type: cmuSurgeryStepMetadata
@@ -54,9 +48,7 @@
   id: CMUSurgeryStepMetaCauterizeInternalBleeding
   surgery: CMUSurgeryCauterizeInternalBleeding
   displayName: Stop Internal Bleeding
-  validParts: [Arm, Leg]
-  allowSelfSurgery: true
-  selfSurgeryValidParts: [Arm, Leg]
+  validParts: [Head, Torso, Arm, Leg]
   category: bleed
 
 - type: cmuSurgeryStepMetadata
@@ -248,10 +240,8 @@
   surgery: CMUSurgeryDebrideEschar
   displayName: Debride Eschar
   validParts: [Head, Torso, Arm, Leg]
-  allowSelfSurgery: true
-  selfSurgeryValidParts: [Arm, Leg]
   category: bleed
   steps:
   - stepId: CMUSurgeryStepDebrideEschar
     label: Debride Eschar
-    toolCategory: scalpel_or_burn_kit
+    toolCategory: scalpel

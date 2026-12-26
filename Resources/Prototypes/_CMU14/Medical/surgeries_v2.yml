@@ -6,7 +6,7 @@
   - type: CMSurgeryStep
     skill: 1
     tool:
-    - type: CMUBurnDebridementTool
+    - type: CMScalpel
     remove:
     - type: CMUEschar
   - type: CMUEscharSurgeryCondition

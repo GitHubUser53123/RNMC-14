@@ -28,12 +28,18 @@ public sealed partial class CMUApplyPainSuppressionEffect : EntityEffect
         if (args is not EntityEffectReagentArgs reagent)
             return;
         var duration = TimeSpan.FromSeconds(DurationPerUnit * (float)reagent.Quantity);
-        args.EntityManager.System<SharedPainShockSystem>().AddPainSuppressionProfile(
-            reagent.TargetEntity,
-            AccumulationSuppression,
-            TierSuppression,
-            DecayBonus,
-            duration);
+        if (!status.TryAddStatusEffectDuration(reagent.TargetEntity,
+                "StatusEffectCMUPainSuppression", out var effect, duration))
+        {
+            return;
+        }
+
+        var sup = entMan.EnsureComponent<PainSuppressionComponent>(effect.Value);
+        if (SuppressionPercent > sup.Percent)
+        {
+            sup.Percent = SuppressionPercent;
+            entMan.Dirty(effect.Value, sup);
+        }
     }
 
     protected override string? ReagentEffectGuidebookText(IPrototypeManager prototype, IEntitySystemManager entSys)

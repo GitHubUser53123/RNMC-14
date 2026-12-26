@@ -22,14 +22,7 @@ public sealed partial class PainShockComponent : Component
     public TimeSpan NextUnconsciousRefresh;
 
     /// <summary>
-    ///     Discrete tier derived from <see cref="Pain"/> before painkiller suppression.
-    /// </summary>
-    [DataField]
-    public PainTier RawTier = PainTier.None;
-
-    /// <summary>
-    ///     Discrete tier after painkiller suppression. Player-facing pain
-    ///     effects should use this or <see cref="SharedPainShockSystem.GetEffectiveTier"/>.
+    ///     Discrete tier derived from <see cref="Pain"/> with hysteresis.
     /// </summary>
     [DataField, AutoNetworkedField]
     public PainTier Tier = PainTier.None;

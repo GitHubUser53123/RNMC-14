@@ -1,7 +1,5 @@
 using Content.Shared._RMC14.Armor;
 using Content.Shared._RMC14.Stun;
-using Content.Shared._CMU14.Medical.BodyPart;
-using Content.Shared._RMC14.Weapons.Ranged.Prediction;
 using Content.Shared.Damage;
 using Content.Shared.Effects;
 using Content.Shared.FixedPoint;
@@ -18,10 +16,6 @@ public sealed class RMCAreaDamageSystem : EntitySystem
     [Dependency] private readonly DamageableSystem _damage = default!;
     [Dependency] private readonly EntityLookupSystem _entityLookup = default!;
     [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly SharedHitLocationSystem _hitLocation = default!;
-    [Dependency] private readonly ISharedPlayerManager _player = default!;
-    [Dependency] private readonly RMCSizeStunSystem _sizeStun = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
@@ -55,9 +49,6 @@ public sealed class RMCAreaDamageSystem : EntitySystem
             return;
 
         var nearbyEntities = _entityLookup.GetEntitiesInRange<MobStateComponent>(Transform(target).Coordinates, areaDamage.DamageArea);
-        using var targetingSuppression = shooter is { } origin
-            ? _hitLocation.SuppressBodyZoneTargeting(origin)
-            : default;
 
         // Apply damage to all eligible entities in range.
         foreach (var entity in nearbyEntities)
@@ -83,7 +74,7 @@ public sealed class RMCAreaDamageSystem : EntitySystem
             if (size >= RMCSizes.SmallXeno)
                 newDamage *= areaDamage.XenoDamageMultiplier;
 
-            var damageDealt = _damage.TryChangeDamage(entity, newDamage, origin: shooter, armorPiercing: armorPiercing);
+            var damageDealt = _damage.TryChangeDamage(entity, newDamage, armorPiercing: armorPiercing);
 
             if (!(damageDealt?.GetTotal() > FixedPoint2.Zero))
                 continue;
