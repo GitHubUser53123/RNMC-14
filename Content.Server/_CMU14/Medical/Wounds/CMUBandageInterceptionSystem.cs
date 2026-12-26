@@ -75,7 +75,7 @@ public sealed class CMUBandageInterceptionSystem : EntitySystem
         if (ShouldYieldToArmedSurgeryTool(args.User, patient, used))
             return;
 
-        var woundTarget = PickBandageTarget(args.User, patient, treater.Wound);
+        var woundTarget = PickBandageTarget(args.User, patient, treater);
         if (woundTarget is not { } targetPart)
         {
             if (PickDamageOnlyTarget(args.User, patient, treater) is not { } damageTarget)
