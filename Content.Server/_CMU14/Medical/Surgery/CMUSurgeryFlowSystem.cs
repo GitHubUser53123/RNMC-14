@@ -42,7 +42,6 @@ public sealed class CMUSurgeryFlowSystem : SharedCMUSurgeryFlowSystem
         "CMSurgeryStepCloseBones",
         "CMSurgeryStepMendRibcage",
         "CMSurgeryStepCloseIncision",
-        "CMUSurgeryStepCloseIncision",
         "CMUSurgeryStepCloseReattach",
     };
 
@@ -222,22 +221,27 @@ public sealed class CMUSurgeryFlowSystem : SharedCMUSurgeryFlowSystem
 
             if (TryResolveStepAt(leafId, armed.StepIndex + 1, out var nextLinear, stepPart))
             {
-                if (!IsCloseUpSurgeryId(leafId)
-                    && IsClosureStep(nextLinear.ResolvedSurgeryId, nextLinear.StepIndex))
+                if (IsClosureStep(nextLinear.ResolvedSurgeryId, nextLinear.StepIndex))
                 {
                     MarkFracturePostOpIfNeeded(patient, stepPart, surgeon, leafId);
                     var completeEvFunctional = new CMSurgeryCompleteEvent(patient, surgeon, leafId);
                     RaiseLocalEvent(patient, ref completeEvFunctional);
 
-                    RemComp<CMUSurgeryArmedStepComponent>(patient);
-                    SetAwaitingClosureChoice(patient, stepPart);
-                    Popup.PopupEntity(
-                        Loc.GetString("cmu-medical-surgery-choose-repair-or-close"),
-                        patient,
-                        surgeon,
-                        PopupType.Medium);
-                    _dispatch.RefreshUiForPatient(patient);
-                    return;
+                    if (ShouldOfferRepairOrClose(patient, surgeon, stepPart, leafId))
+                    {
+                        RemComp<CMUSurgeryArmedStepComponent>(patient);
+                        SetAwaitingClosureChoice(patient, stepPart);
+                        Popup.PopupEntity(
+                            Loc.GetString("cmu-medical-surgery-choose-repair-or-close"),
+                            patient,
+                            surgeon,
+                            PopupType.Medium);
+                        _dispatch.RefreshUiForPatient(patient);
+                        return;
+                    }
+
+                    if (TryArmSamePartContinuation(patient, armed, surgeon, stepPart, leafId))
+                        return;
                 }
 
                 armed.SurgeryId = nextLinear.ResolvedSurgeryId;
@@ -297,11 +301,8 @@ public sealed class CMUSurgeryFlowSystem : SharedCMUSurgeryFlowSystem
     private static bool IsFractureSurgeryId(string surgeryId)
     {
         return surgeryId is "CMUSurgerySetSimpleFracture"
-            or "CMUSurgerySetSimpleFractureCavity"
             or "CMUSurgerySetCompoundFracture"
-            or "CMUSurgerySetCompoundFractureCavity"
-            or "CMUSurgerySetComminutedFracture"
-            or "CMUSurgerySetComminutedFractureCavity";
+            or "CMUSurgerySetComminutedFracture";
     }
 
     private bool ShouldOfferRepairOrClose(EntityUid patient, EntityUid surgeon, EntityUid stepPart, string currentLeafId)
@@ -402,14 +403,6 @@ public sealed class CMUSurgeryFlowSystem : SharedCMUSurgeryFlowSystem
     {
         var stepId = ResolveStepPrototypeId(surgeryId, stepIndex);
         return stepId is not null && ClosureStepIds.Contains(stepId);
-    }
-
-    private static bool IsCloseUpSurgeryId(string surgeryId)
-    {
-        return surgeryId is "CMUSurgeryCloseIncision"
-            or "CMUSurgeryCloseBoneCavity"
-            or "CMSurgeryCloseIncision"
-            or "CMSurgeryCloseRibcage";
     }
 
     private static bool CanAutoContinueCategory(string category)
