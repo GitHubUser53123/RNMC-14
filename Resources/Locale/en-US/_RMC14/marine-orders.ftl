@@ -49,4 +49,3 @@ focus-order-callout-16 = Steady your aim!!
 focus-order-callout-17 = Eyes up and fire!!
 focus-order-callout-18 = Crosshairs, people!!
 focus-order-callout-19 = Strike!!
-focus-order-callout-20 = FOLLOW MY TRACERS!!
