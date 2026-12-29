@@ -1,0 +1,19 @@
+- type: entity
+  parent: RMCGunCaseBase
+  id: RNMCPlasmaCasterCase
+  name: XM39PL 'Hephaestus' case
+  description: A gun case containing the XM39PL 'Hephaestus'. It can only use proprietary magazines.
+  components:
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,5,1
+    whitelist:
+      tags:
+      - RNMCPlasmaCaster
+      - RNMCPlasmaCasterMagazine
+  - type: StorageFill
+    contents:
+    - id: RNMCPlasmaCaster
+    - id: RNMCMagazinePlasmaCaster
+    - id: RNMCMagazinePlasmaCaster

@@ -1,0 +1,132 @@
+﻿- type: entity
+  parent: RMCBaseWeaponSniperRifle
+  id: RNMCPlasmaCaster
+  name: XM39PL 'Hephaestus'
+  description: "An experimental handheld plasma based weapon produced by Weyland-Yutani.
+    'Building Better Worlds'"
+  components:
+  - type: Sprite
+    sprite: _RNMC14/Objects/Weapons/Guns/Energy/plasmacaster/plasmacaster_inhands.rsi
+    layers:
+    - state: base
+      sprite: _RNMC14/Objects/Weapons/Guns/Energy/plasmacaster/plasmacaster_icon.rsi
+    - state: bolt-open
+      sprite: _RNMC14/Objects/Weapons/Guns/Energy/plasmacaster/plasmacaster_icon.rsi
+      map: [ "enum.GunVisualLayers.Base" ]
+    - state: mag-0
+      sprite: _RNMC14/Objects/Weapons/Guns/Energy/plasmacaster/plasmacaster_icon.rsi
+      map: [ "enum.GunVisualLayers.Mag" ]
+  - type: Item
+    size: Large
+  - type: Clothing
+    sprite: _RNMC14/Objects/Weapons/Guns/Energy/plasmacaster/plasmacaster_inhands.rsi
+  - type: Tag
+    tags:
+    - RNMCPlasmaCaster
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 12
+  - type: Gun
+    shotsPerBurst: 1
+    soundGunshot:
+      path: /Audio/_CMU14/Yautja/Weapons/Plasma/pred_plasmacaster_fire.wav
+  - type: RMCSelectiveFire
+    recoilWielded: 1
+    scatterWielded: 0
+    baseFireRate: 0.6
+  - type: RMCWeaponAccuracy
+    accuracyMultiplier: 3
+  - type: WieldDelay
+    baseDelay: 1.2
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: RNMCMagazinePlasmaCaster
+        insertSound: /Audio/_RMC14/Weapons/Guns/Reload/gun_su6_reload.ogg
+        ejectSound: /Audio/_RMC14/Weapons/Guns/Reload/gun_su6_unload.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - RNMCPlasmaCasterMagazine
+  - type: GunRequiresWield
+  - type: Corrodible
+    isCorrodible: false
+  - type: RMCGunChamber
+    enabled: false
+
+- type: entity
+  parent: BaseMagazineRifle
+  id: RNMCMagazinePlasmaCaster
+  name: Hephaestus Plasma tank
+  description: A tank of some kind containing the fuel for the Hephaestus.
+  components:
+  - type: Tag
+    tags:
+    - RNMCPlasmaCasterMagazine
+  - type: BallisticAmmoProvider
+    mayTransfer: True
+    whitelist:
+      tags:
+      - RNMCBulletPlasmaCasterProjectile
+    proto: RNMCBulletPlasmaCasterProjectile
+    capacity: 10
+    cycleable: false
+  - type: Sprite
+    sprite: _RNMC14/Objects/Weapons/Guns/Ammunition/Battery/plasmabattery.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-1
+      map: ["enum.GunVisualLayers.Mag"]
+
+- type: entity
+  id: RNMCBulletPlasmaCasterProjectile
+  parent: RMCBaseProjectileRocket84mm
+  name: PlasmaCaster Bolt
+  description: Huh? You shouldn't be able to see this...
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Projectiles/firesentry_projectile.rsi
+    layers:
+    - state: pulse0
+      shader: unshaded
+  - type: Projectile
+    deleteOnCollide: true
+    impactEffect: BulletImpactEffect
+    damage:
+      types:
+        Heat: 60
+  - type: IgniteOnProjectileHit
+    burnColor: "#00b8ff"
+    intensity: 40
+    duration: 40
+    soundHit:
+      path: /Audio/Weapons/Guns/Hits/bullet_hit.ogg
+  - type: TriggerOnCollide
+    fixtureID: projectile
+  - type: ExplodeOnTrigger
+  - type: Explosive
+    explosionType: RMC
+    maxIntensity: 10
+    intensitySlope: 1
+    totalIntensity: 10
+    maxTileBreak: 0
+  - type: RMCKnockOutOnCollide # Hardcoded 6 second stun, different from explosions.
+    paralyzeTime: 6
+  - type: RMCProjectileAccuracy
+    accuracy: 125
+    thresholds:
+    - range: 6
+      falloff: 10
+
+- type: Tag
+  id: RNMCPlasmaCaster
+
+- type: Tag
+  id: RNMCPlasmaCasterMagazine
+
+- type: Tag
+  id: RNMCBulletPlasmaCasterProjectile

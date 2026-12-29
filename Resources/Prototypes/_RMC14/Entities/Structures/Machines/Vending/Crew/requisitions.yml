@@ -66,6 +66,10 @@
       - id: RMCM85A1Case
       - id: RMCGunCasePistolM13
       - id: RMCXM51Case
+      # RNMC Start
+      - id: RNMCPlasmaCasterCase
+        amount: 1
+      # RNMC End
     - name: Explosives
       entries:
       - id: CMGrenadeFragOld
@@ -369,6 +373,10 @@
         amount: 10
       - id: RMCMagazineShotgunXM51
         amount: 20
+    # RNMC Start
+      - id: RNMCMagazinePlasmaCaster
+        amount: 10
+    # RNMC End
     - name: Magazine Boxes
       hasBoxes: true
       entries:
