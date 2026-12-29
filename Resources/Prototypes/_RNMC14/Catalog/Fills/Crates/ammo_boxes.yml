@@ -69,3 +69,13 @@
     contents:
     - id: RNMCMagazineSmartGunM41
       amount: 3
+
+- type: entity
+  parent: RMCCrateAmmo
+  id: RNMCCrateXM39PLPlasmaCasterAmmo
+  name: XM39PL 'Hephaestus' Ammo Crate (x1)
+  components:
+  - type: StorageFill
+    contents:
+    - id: RNMCMagazinePlasmaCaster
+      amount: 5

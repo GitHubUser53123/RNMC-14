@@ -71,6 +71,8 @@
       #RNMC Start
       - cost: 2700
         crate: RNMCCrateM41MaulerAmmo
+      - cost: 950
+        crate: RNMCCrateXM39PLPlasmaCasterAmmo
       #RNMC End
       - cost: 4000
         crate: RMCCrateBoxMagazineSmartPistol
